@@ -436,16 +436,12 @@ install_script(){
         SYSTEM_PORTABLE_INSTALL="false"
     fi
 
-    
-
     source $SAVED_CPU_DATA
     source $SAVED_RAM_DATA
 
     #HARDWARE-BASED USER SETTINGS VARIABLES SETUP
-    if [[ $CPU_MULTITHREADING_ACTIVE == "false" ]]; then
+    if [[ $CPU_MULTITHREADING_ACTIVE == "false" && $SYSTEM_PORTABLE_INSTALL == "false" ]]; then
         CPU_MULTITHREADING_SETTING="disabled"
-    elif [[ $SYSTEM_VM == "true" ]]; then
-        CPU_MULTITHREADING_SETTING="enabled"
     else
         CPU_MULTITHREADING_SETTING="enabled"
     fi

@@ -867,35 +867,7 @@ ram_zram_configuration(){
 				fi
 			fi
 		fi
-	elif [[ "$CPU_CLASS" == "mid" ]]; then
-		if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
-			ZRAM_ALGO="zstd"
-		elif [[ $RAM_CLASS == "mid" ]]; then
-			if [[ $STORAGE_ROOT_DEVICE_TYPE == "hdd" || $STORAGE_ROOT_DEVICE_TYPE == "usb" ]]; then
-            	ZRAM_ALGO="zstd"
-			else
-				if [[ $ZSWAP_ACTIVE == "true" ]]; then
-            		ZRAM_ALGO="zstd"
-				else
-					ZRAM_ALGO="lz4hc"
-				fi
-			fi
-        else
-            if [[ $STORAGE_ROOT_DEVICE_TYPE == "hdd" || $STORAGE_ROOT_DEVICE_TYPE == "usb" ]]; then
-				if [[ $ZSWAP_ACTIVE == "true" ]]; then
-            		ZRAM_ALGO="zstd"
-				else
-					ZRAM_ALGO="lz4hc"
-				fi
-            else
-				if [[ $ZSWAP_ACTIVE == "true" ]]; then
-            		ZRAM_ALGO="lz4hc"
-				else
-					ZRAM_ALGO="lz4"
-				fi
-            fi
-        fi
-	elif [[ "$CPU_CLASS" == "high" ]]; then
+	elif [[ "$CPU_CLASS" == "mid" || "$CPU_CLASS" == "high" ]]; then
 		if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" || $RAM_CLASS == "mid" ]]; then
 			ZRAM_ALGO="zstd"
 		elif [[ $RAM_CLASS == "high" ]]; then
@@ -1019,39 +991,7 @@ ram_zswap_configuration(){
 				ZSWAP_ALGO="lz4"
 			fi
 		fi
-	elif [[ "$CPU_CLASS" == "mid" ]]; then
-		if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
-			if [[ $ZRAM_ACTIVE == "true" ]]; then
-				ZSWAP_ALGO="lz4hc"
-			else
-				ZSWAP_ALGO="zstd"
-			fi
-		elif [[ $RAM_CLASS == "mid" ]]; then
-			if [[ $STORAGE_SWAP_DEVICE_TYPE == "hdd" || $STORAGE_SWAP_DEVICE_TYPE == "usb" ]]; then
-            	if [[ $ZRAM_ACTIVE == "true" ]]; then
-            		ZSWAP_ALGO="lz4hc"
-				else
-					ZSWAP_ALGO="zstd"
-				fi
-			else
-				if [[ $ZRAM_ACTIVE == "true" ]]; then
-            		ZSWAP_ALGO="lz4"
-				else
-					ZSWAP_ALGO="lz4hc"
-				fi
-			fi
-        else
-            if [[ $STORAGE_SWAP_DEVICE_TYPE == "hdd" || $STORAGE_SWAP_DEVICE_TYPE == "usb" ]]; then
-                if [[ $ZRAM_ACTIVE == "true" ]]; then
-            		ZSWAP_ALGO="lz4"
-				else
-					ZSWAP_ALGO="lz4hc"
-				fi
-            else
-				ZSWAP_ALGO="lz4"
-            fi
-        fi
-	elif [[ "$CPU_CLASS" == "high" ]]; then
+	elif [[ "$CPU_CLASS" == "mid" || "$CPU_CLASS" == "high" ]]; then
 		if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" || $RAM_CLASS == "mid" ]]; then
 			if [[ $ZRAM_ACTIVE == "true" ]]; then
 				ZSWAP_ALGO="lz4hc"
