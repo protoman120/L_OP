@@ -276,6 +276,7 @@ profile_save_optimization_goals() {
         ADDITIONAL_GPU_COOLING=$(printf '%q' "$ADDITIONAL_GPU_COOLING")
         EXTREME_CPU_COOLING=$(printf '%q' "$EXTREME_CPU_COOLING")
         EXTREME_GPU_COOLING=$(printf '%q' "$EXTREME_GPU_COOLING")
+        COMPATIBILITY_MODE=$(printf '%q' "$COMPATIBILITY_MODE")
 EOF
 
 }
@@ -373,6 +374,7 @@ install_script(){
     ADDITIONAL_GPU_COOLING="disabled"
     EXTREME_CPU_COOLING="disabled"
     EXTREME_GPU_COOLING="disabled"
+    COMPATIBILITY_MODE="disabled"
 
 	#PROFILE SELECTION
 	profile_selection_ui
@@ -645,10 +647,15 @@ script_profile_settings(){
     echo "TMPFS_CACHING: $OPTIMIZATION_TMPFS_CACHING_ENABLED"
     echo "If enabled, will increase storage lifespan and performance, at the cost of higher RAM usage."
     echo "$SCRIPT_MENU_TITLE_BARS"
+    echo "COMPATIBILITY_MODE: $COMPATIBILITY_MODE"
+    echo "If enabled, hardware optimizations will be applied later on during the boot process, this helps on some systems where firmware might interfiere when applying the optimizations."
+    echo "This should only be used if you get wierd behaviour on your system after intallation. (Ex. CPU locked at min freq.)"
+    echo "NOTE: Some optimizations might not be able to be applied this way."
+    echo "$SCRIPT_MENU_TITLE_BARS"
     echo ""
     echo "Available options to toggle:"
     PS3='Choose an option: '
-    options=("SCAN_HARDWARE_ON_BOOT" "CPU_MULTITHREADING" "CPU_COOLING" "GPU_COOLING" "ADDITIONAL_CPU_COOLING" "EXTREME_CPU_COOLING" "ADDITIONAL_GPU_COOLING" "EXTREME_GPU_COOLING" "TMPFS_CACHING" "Quit")
+    options=("SCAN_HARDWARE_ON_BOOT" "CPU_MULTITHREADING" "CPU_COOLING" "GPU_COOLING" "ADDITIONAL_CPU_COOLING" "EXTREME_CPU_COOLING" "ADDITIONAL_GPU_COOLING" "EXTREME_GPU_COOLING" "TMPFS_CACHING" "COMPATIBILITY_MODE" "Quit")
     select opt in "${options[@]}"
     do
         case $opt in
@@ -815,6 +822,15 @@ script_profile_settings(){
                 script_profile_settings
 				break
                 ;;
+            "COMPATIBILITY_MODE")
+                if [[ $COMPATIBILITY_MODE == "enabled" ]]; then
+                    COMPATIBILITY_MODE="disabled"
+                else
+                    COMPATIBILITY_MODE="enabled"
+                fi
+                script_profile_settings
+				break
+                ;;
             "Quit")
                 break
                 ;;
@@ -869,8 +885,10 @@ if [[ "$@" == "apply_optimizations" ]]; then
 	    fi
     fi
 
-    script_system_hardware_optimizations
-    script_system_software_optimizations
+    if [[ $COMPATIBILITY_MODE == "disabled" ]]; then
+        script_system_hardware_optimizations
+        script_system_software_optimizations
+    fi
 
 elif [[ "$@" == "apply_user_optimizations" ]]; then
 
@@ -885,6 +903,11 @@ elif [[ "$@" == "apply_user_optimizations" ]]; then
         #script_system_user_software_analysis
     #fi
 
+    if [[ $COMPATIBILITY_MODE == "enabled" ]]; then
+        script_system_hardware_optimizations
+        script_system_software_optimizations
+    fi
+    
     script_system_user_software_optimizations
 
 else
