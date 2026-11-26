@@ -25,15 +25,32 @@ ram_swappiness(){
 	if [[ "$RAM_OPTIMIZATION_GOAL" == "latency" ]]; then
 		if [[ $RAM_CLASS == "verylow" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 80 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 225 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 70 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 500 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 375 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 250 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 125 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 80 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 1000 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 750 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 500 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 250 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-            	echo 40 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 60 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 1000 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -44,6 +61,7 @@ ram_swappiness(){
 						echo 250 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 70 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 2000 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -57,15 +75,32 @@ ram_swappiness(){
 			fi
 		elif [[ $RAM_CLASS == "low" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 70 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 175 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 60 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 300 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 100 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 150 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 70 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 800 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 600 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-            	echo 35 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 50 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 800 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -76,6 +111,7 @@ ram_swappiness(){
 						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 60 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 1600 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -89,15 +125,32 @@ ram_swappiness(){
 			fi
 		elif [[ $RAM_CLASS == "mid" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 60 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 125 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 50 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 300 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 225 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 150 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 75 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 100 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 60 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 600 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 450 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 300 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 150 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-            	echo 30 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 40 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 600 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -108,6 +161,7 @@ ram_swappiness(){
 						echo 150 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 50 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 1200 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -121,15 +175,32 @@ ram_swappiness(){
 			fi
 		elif [[ $RAM_CLASS == "high" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 50 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 75 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 40 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 150 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 100 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 50 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 50 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 50 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 300 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 100 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-            	echo 25 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 30 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -140,6 +211,7 @@ ram_swappiness(){
 						echo 100 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 40 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 800 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -153,15 +225,32 @@ ram_swappiness(){
 			fi
 		elif [[ $RAM_CLASS == "veryhigh" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 40 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 25 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 30 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 100 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 75 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 50 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 25 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 10 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 40 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 150 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 100 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 50 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-            	echo 20 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 20 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -172,6 +261,7 @@ ram_swappiness(){
 						echo 50 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 30 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -186,16 +276,33 @@ ram_swappiness(){
 		fi
 	elif [[ "$RAM_OPTIMIZATION_GOAL" == "throughput" ]]; then
 		if [[ $RAM_CLASS == "verylow" ]]; then
-			echo 160 | tee /proc/sys/vm/swappiness
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 375 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 140 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 800 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 600 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 350 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 160 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 1600 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 1200 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 800 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-				echo 140 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 120 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 1600 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -206,6 +313,7 @@ ram_swappiness(){
 						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 140 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 3200 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -219,15 +327,32 @@ ram_swappiness(){
 			fi
 		elif [[ $RAM_CLASS == "low" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 140 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 325 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 120 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 700 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 525 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 350 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 175 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 300 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 140 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 1400 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 1050 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 700 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 350 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-				echo 120 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 140 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 1400 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -238,6 +363,7 @@ ram_swappiness(){
 						echo 350 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 160 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 2800 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -251,15 +377,32 @@ ram_swappiness(){
 			fi
 		elif [[ $RAM_CLASS == "mid" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 120 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 275 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 140 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 600 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 450 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 300 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 150 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 250 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 160 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 1200 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 900 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 600 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 300 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-				echo 100 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 120 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 1200 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -270,6 +413,7 @@ ram_swappiness(){
 						echo 300 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 140 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 2400 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -283,25 +427,43 @@ ram_swappiness(){
 			fi
 		elif [[ $RAM_CLASS == "high" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 100 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 225 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 120 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 500 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 375 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 250 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 125 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 140 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 1000 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 750 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 500 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 250 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-				echo 80 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 100 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
-						echo 1250 | tee /proc/sys/vm/vfs_cache_pressure
-					elif [[ $CPU_CLASS == "mid" ]]; then
 						echo 1000 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 750 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "low" ]]; then
 						echo 500 | tee /proc/sys/vm/vfs_cache_pressure
 					else
 						echo 250 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 120 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 2000 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -315,15 +477,32 @@ ram_swappiness(){
 			fi
 		elif [[ $RAM_CLASS == "veryhigh" ]]; then
 			if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" ]]; then
-				echo 80 | tee /proc/sys/vm/swappiness
-				if [[ $STORAGE_ROOT_DEVICE_TYPE == "usb" || $STORAGE_ROOT_DEVICE_TYPE == "hdd" ]]; then
-					echo 175 | tee /proc/sys/vm/vfs_cache_pressure
+				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 100 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 300 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 100 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				else
-					echo 150 | tee /proc/sys/vm/vfs_cache_pressure
+					echo 120 | tee /proc/sys/vm/swappiness
+					if [[ $CPU_CLASS == "high" ]]; then
+						echo 800 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "mid" ]]; then
+						echo 600 | tee /proc/sys/vm/vfs_cache_pressure
+					elif [[ $CPU_CLASS == "low" ]]; then
+						echo 400 | tee /proc/sys/vm/vfs_cache_pressure
+					else
+						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
+					fi
 				fi
 			else
-				echo 60 | tee /proc/sys/vm/swappiness
 				if [[ $ZRAM_ACTIVE == "false" ]]; then
+					echo 120 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 800 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -334,6 +513,7 @@ ram_swappiness(){
 						echo 200 | tee /proc/sys/vm/vfs_cache_pressure
 					fi
 				else
+					echo 140 | tee /proc/sys/vm/swappiness
 					if [[ $CPU_CLASS == "high" ]]; then
 						echo 1600 | tee /proc/sys/vm/vfs_cache_pressure
 					elif [[ $CPU_CLASS == "mid" ]]; then
@@ -347,7 +527,6 @@ ram_swappiness(){
 			fi
 		fi
 	fi
-	
 }
 
 ram_deduplication(){
