@@ -59,7 +59,9 @@ EOF
 
 GPU_COUNT=0
 
-for CARD in /sys/class/drm/card*; do
+analyze_gpu() (
+
+    CARD="$1"
 
     [[ -d "$CARD/device" ]] || continue
     GPU_DRM_CARD=$(basename "$CARD")
@@ -166,4 +168,9 @@ for CARD in /sys/class/drm/card*; do
         GPU_BUSY_PERCENT=$(< "$GPU_DRM_PATH/gt/gt0/busy_percent")
     fi
     gpu_save_data
+)
+
+for CARD in /sys/class/drm/card*; do
+    analyze_gpu $CARD &
 done
+wait

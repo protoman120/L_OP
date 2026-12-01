@@ -996,15 +996,7 @@ io_scheduler_optimizations(){
 
 }
 
-for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); do
-    
-    STORAGE_DEVICE_PATH="/dev/$STORAGE_DEVICE"
-
-    SAVED_STORAGE_DEVICE_DATA_FOLDER=$SAVED_STORAGE_DATA_FOLDER/$STORAGE_DEVICE
-    
-    SAVED_STORAGE_DEVICE_DATA_FILE=$SAVED_STORAGE_DEVICE_DATA_FOLDER/$SAVED_STORAGE_DEVICE_DATA_FILE_NAME
-
-    source "$SAVED_STORAGE_DEVICE_DATA_FILE"
+optimize_storage_device_hardware(){
 
     echo 0 | tee /sys/block/$STORAGE_DEVICE/queue/iostats
     if [[ "$STORAGE_DEVICE_TYPE" == "hdd" ]]; then
@@ -1394,416 +1386,439 @@ for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); 
         echo $(($READ_AHEAD_MB / 2)) | tee /sys/block/$STORAGE_DEVICE/queue/read_ahead_kb
         echo 8 | tee /sys/block/$STORAGE_DEVICE/queue/nr_requests
     fi
+}
 
-    io_scheduler_optimizations
-    
-    for STORAGE_PARTITION in "$SAVED_STORAGE_DEVICE_DATA_FOLDER/partitions/$STORAGE_DEVICE"*; do
+optimize_storage_device_partition(){
 
-        STORAGE_PARTITION_PATH="/dev/$STORAGE_PARTITION"
-        STORAGE_PARTITION_FILE=$STORAGE_PARTITION/$SAVED_STORAGE_PARTITION_DATA_FILE_NAME
+    STORAGE_PARTITION="$1"    
+    STORAGE_PARTITION_PATH="/dev/$STORAGE_PARTITION"
+    STORAGE_PARTITION_FILE=$STORAGE_PARTITION/$SAVED_STORAGE_PARTITION_DATA_FILE_NAME
 
-        source "$STORAGE_PARTITION_FILE"
+    source "$STORAGE_PARTITION_FILE"
 
-        if [[ $STORAGE_PARTITION_MOUNTPOINT == "/" ]]; then
-
-            if [[ $STORAGE_PARTITION_FILESYSTEM == "btrfs" ]]; then
-                STORAGE_REQUIRED_ARGS="defaults,subvol=@"
-            elif [[ $STORAGE_PARTITION_FILESYSTEM == "ext4" ]]; then
-                STORAGE_REQUIRED_ARGS="defaults,subvol=@"
-            fi
-
-        elif [[ $STORAGE_PARTITION_MOUNTPOINT == "/home" ]]; then
-
-            if [[ $STORAGE_PARTITION_FILESYSTEM == "btrfs" ]]; then
-                STORAGE_REQUIRED_ARGS="defaults,subvol=@home"
-            elif [[ $STORAGE_PARTITION_FILESYSTEM == "ext4" ]]; then
-                STORAGE_REQUIRED_ARGS="defaults,subvol=@home"
-            fi
-
-        else
-
-            if [[ $STORAGE_PARTITION_FILESYSTEM == "btrfs" ]]; then
-                STORAGE_REQUIRED_ARGS="nosuid,nodev,nofail,x-gvfs-show"
-            elif [[ $STORAGE_PARTITION_FILESYSTEM == "ext4" ]]; then
-                STORAGE_REQUIRED_ARGS="nosuid,nodev,nofail,x-gvfs-show"
-            elif [[ $STORAGE_PARTITION_FILESYSTEM == "swap" ]]; then
-                swapoff $STORAGE_PARTITION_PATH
-                swapon -p 250 $STORAGE_PARTITION_PATH
-            fi
-
-        fi
+    if [[ $STORAGE_PARTITION_MOUNTPOINT == "/" ]]; then
 
         if [[ $STORAGE_PARTITION_FILESYSTEM == "btrfs" ]]; then
-
-            if [[ "$STORAGE_DEVICE_TYPE" == "hdd" ]]; then
-                if [[ $SYSTEM_VM == "true" && $SYSTEM_PORTABLE_INSTALL == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-                    if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:6,space_cache=v2"
-                    elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:5,space_cache=v2"
-                    else
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:4,space_cache=v2"
-                    fi
-                elif [[ $SYSTEM_PORTABLE_INSTALL == "true" && "$STORAGE_DEVICE" == "$STORAGE_ROOT_DEVICE" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:3,space_cache=v2"
-                else
-                    if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:9,space_cache=v2"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:12,space_cache=v2"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:14,space_cache=v2"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:15,space_cache=v2"
-                        fi
-                    elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:6,space_cache=v2"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:8,space_cache=v2"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:10,space_cache=v2"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:12,space_cache=v2"
-                        fi
-                    else
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:3,space_cache=v2"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:4,space_cache=v2"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:5,space_cache=v2"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:6,space_cache=v2"
-                        fi
-                    fi
-                fi
-
-                if [[ $RAM_CLASS == "verylow" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=15"
-                elif [[ $RAM_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=30"
-                elif [[ $RAM_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=80"
-                elif [[ $RAM_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
-                elif [[ $RAM_CLASS == "veryhigh" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
-                fi
-
-                STORAGE_MOUNT_ARGS_CHANGED="true"
-
-            elif [[ "$STORAGE_DEVICE_TYPE" == "usb" ]]; then
-                if [[ $SYSTEM_VM == "true" && $SYSTEM_PORTABLE_INSTALL == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-                    if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
-                    elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:5,space_cache=v2,ssd"
-                    else
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
-                    fi
-                elif [[ $SYSTEM_PORTABLE_INSTALL == "true" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
-                else
-                    if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:9,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:12,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:14,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:15,space_cache=v2,ssd"
-                        fi
-                    elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:8,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:10,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:12,space_cache=v2,ssd"
-                        fi
-                    else
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:5,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
-                        fi
-                    fi
-                fi
-
-                if [[ $RAM_CLASS == "verylow" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=10"
-                elif [[ $RAM_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=15"
-                elif [[ $RAM_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=30"
-                elif [[ $RAM_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=50"
-                elif [[ $RAM_CLASS == "veryhigh" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
-                fi
-
-                STORAGE_MOUNT_ARGS_CHANGED="true"
-
-            elif [[ "$STORAGE_DEVICE_TYPE" == "ssd" ]]; then
-                if [[ $SYSTEM_VM == "true" && $SYSTEM_PORTABLE_INSTALL == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-                    if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:5,space_cache=v2,ssd"
-                    elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
-                    else
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
-                    fi
-                elif [[ $SYSTEM_PORTABLE_INSTALL == "true" && "$STORAGE_DEVICE" == "$STORAGE_ROOT_DEVICE" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
-                else
-                    if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:9,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:12,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:15,space_cache=v2,ssd"
-                        fi
-                    elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:8,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:10,space_cache=v2,ssd"
-                        fi
-                    else
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:5,space_cache=v2,ssd"
-                        fi
-                    fi
-                fi
-
-                if [[ $RAM_CLASS == "verylow" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=15"
-                elif [[ $RAM_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=30"
-                elif [[ $RAM_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
-                elif [[ $RAM_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
-                elif [[ $RAM_CLASS == "veryhigh" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
-                fi
-
-                STORAGE_MOUNT_ARGS_CHANGED="true"
-
-            elif [[ "$STORAGE_DEVICE_TYPE" == "nvme" ]]; then
-                if [[ $SYSTEM_VM == "true" && $SYSTEM_PORTABLE_INSTALL == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-                    if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
-                    elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
-                    else
-                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
-                    fi
-                elif [[ $SYSTEM_PORTABLE_INSTALL == "true" && "$STORAGE_DEVICE" == "$STORAGE_ROOT_DEVICE" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:1,space_cache=v2,ssd"
-                else
-                    if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:9,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:12,space_cache=v2,ssd"
-                        fi
-                    elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:8,space_cache=v2,ssd"
-                        fi
-                    else
-                        if [[ $CPU_CLASS == "verylow" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:1,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "low" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "mid" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
-                        elif [[ $CPU_CLASS == "high" ]]; then
-                            STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
-                        fi
-                    fi
-                fi
-
-                if [[ $RAM_CLASS == "verylow" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
-                elif [[ $RAM_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
-                elif [[ $RAM_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
-                elif [[ $RAM_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
-                elif [[ $RAM_CLASS == "veryhigh" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
-                fi
-
-                STORAGE_MOUNT_ARGS_CHANGED="true"
-
-            fi
-
+            STORAGE_REQUIRED_ARGS="defaults,subvol=@"
         elif [[ $STORAGE_PARTITION_FILESYSTEM == "ext4" ]]; then
+            STORAGE_REQUIRED_ARGS="defaults,subvol=@"
+        fi
 
-            if [[ "$STORAGE_DEVICE_TYPE" == "hdd" ]]; then
+    elif [[ $STORAGE_PARTITION_MOUNTPOINT == "/home" ]]; then
 
-                if [[ $CPU_CLASS == "verylow" ]]; then
-                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
-                elif [[ $CPU_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
+        if [[ $STORAGE_PARTITION_FILESYSTEM == "btrfs" ]]; then
+            STORAGE_REQUIRED_ARGS="defaults,subvol=@home"
+        elif [[ $STORAGE_PARTITION_FILESYSTEM == "ext4" ]]; then
+            STORAGE_REQUIRED_ARGS="defaults,subvol=@home"
+        fi
+
+    else
+
+        if [[ $STORAGE_PARTITION_FILESYSTEM == "btrfs" ]]; then
+            STORAGE_REQUIRED_ARGS="nosuid,nodev,nofail,x-gvfs-show"
+        elif [[ $STORAGE_PARTITION_FILESYSTEM == "ext4" ]]; then
+            STORAGE_REQUIRED_ARGS="nosuid,nodev,nofail,x-gvfs-show"
+        elif [[ $STORAGE_PARTITION_FILESYSTEM == "swap" ]]; then
+            swapoff $STORAGE_PARTITION_PATH
+            swapon -p 250 $STORAGE_PARTITION_PATH
+        fi
+
+    fi
+
+    if [[ $STORAGE_PARTITION_FILESYSTEM == "btrfs" ]]; then
+
+        if [[ "$STORAGE_DEVICE_TYPE" == "hdd" ]]; then
+            if [[ $SYSTEM_VM == "true" && $SYSTEM_PORTABLE_INSTALL == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
+                if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:6,space_cache=v2"
+                elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:5,space_cache=v2"
+                else
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:4,space_cache=v2"
                 fi
-
-                if [[ $RAM_CLASS == "verylow" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
-                elif [[ $RAM_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
-                elif [[ $RAM_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
-                elif [[ $RAM_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
-                elif [[ $RAM_CLASS == "veryhigh" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
+            elif [[ $SYSTEM_PORTABLE_INSTALL == "true" && "$STORAGE_DEVICE" == "$STORAGE_ROOT_DEVICE" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:3,space_cache=v2"
+            else
+                if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:9,space_cache=v2"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:12,space_cache=v2"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:14,space_cache=v2"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:15,space_cache=v2"
+                    fi
+                elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:6,space_cache=v2"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:8,space_cache=v2"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:10,space_cache=v2"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:12,space_cache=v2"
+                    fi
+                else
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:3,space_cache=v2"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:4,space_cache=v2"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:5,space_cache=v2"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,lazytime,noatime,relatime,compress=zstd:6,space_cache=v2"
+                    fi
                 fi
-
-            elif [[ "$STORAGE_DEVICE_TYPE" == "usb" ]]; then
-
-                if [[ $CPU_CLASS == "verylow" ]]; then
-                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                fi
-
-                if [[ $RAM_CLASS == "verylow" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
-                elif [[ $RAM_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
-                elif [[ $RAM_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
-                elif [[ $RAM_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
-                elif [[ $RAM_CLASS == "veryhigh" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
-                fi
-
-            elif [[ "$STORAGE_DEVICE_TYPE" == "ssd" ]]; then
-
-                if [[ $CPU_CLASS == "verylow" ]]; then
-                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
-                elif [[ $CPU_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
-                fi
+            fi
 
             if [[ $RAM_CLASS == "verylow" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
-                elif [[ $RAM_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
-                elif [[ $RAM_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
-                elif [[ $RAM_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
-                elif [[ $RAM_CLASS == "veryhigh" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=15"
+            elif [[ $RAM_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=30"
+            elif [[ $RAM_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=80"
+            elif [[ $RAM_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
+            elif [[ $RAM_CLASS == "veryhigh" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
+            fi
+
+            STORAGE_MOUNT_ARGS_CHANGED="true"
+
+        elif [[ "$STORAGE_DEVICE_TYPE" == "usb" ]]; then
+            if [[ $SYSTEM_VM == "true" && $SYSTEM_PORTABLE_INSTALL == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
+                if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
+                elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:5,space_cache=v2,ssd"
+                else
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
                 fi
+            elif [[ $SYSTEM_PORTABLE_INSTALL == "true" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
+            else
+                if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:9,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:12,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:14,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:15,space_cache=v2,ssd"
+                    fi
+                elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:8,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:10,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:12,space_cache=v2,ssd"
+                    fi
+                else
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:5,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
+                    fi
+                fi
+            fi
 
-            elif [[ "$STORAGE_DEVICE_TYPE" == "nvme" ]]; then
+            if [[ $RAM_CLASS == "verylow" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=10"
+            elif [[ $RAM_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=15"
+            elif [[ $RAM_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=30"
+            elif [[ $RAM_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=50"
+            elif [[ $RAM_CLASS == "veryhigh" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
+            fi
 
-                if [[ $CPU_CLASS == "verylow" ]]; then
+            STORAGE_MOUNT_ARGS_CHANGED="true"
+
+        elif [[ "$STORAGE_DEVICE_TYPE" == "ssd" ]]; then
+            if [[ $SYSTEM_VM == "true" && $SYSTEM_PORTABLE_INSTALL == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
+                if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:5,space_cache=v2,ssd"
+                elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
+                else
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
+                fi
+            elif [[ $SYSTEM_PORTABLE_INSTALL == "true" && "$STORAGE_DEVICE" == "$STORAGE_ROOT_DEVICE" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
+            else
+                if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:9,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:12,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:15,space_cache=v2,ssd"
+                    fi
+                elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:8,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:10,space_cache=v2,ssd"
+                    fi
+                else
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:5,space_cache=v2,ssd"
+                    fi
+                fi
+            fi
+
+            if [[ $RAM_CLASS == "verylow" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=15"
+            elif [[ $RAM_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=30"
+            elif [[ $RAM_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
+            elif [[ $RAM_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
+            elif [[ $RAM_CLASS == "veryhigh" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
+            fi
+
+            STORAGE_MOUNT_ARGS_CHANGED="true"
+
+        elif [[ "$STORAGE_DEVICE_TYPE" == "nvme" ]]; then
+            if [[ $SYSTEM_VM == "true" && $SYSTEM_PORTABLE_INSTALL == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
+                if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
+                elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
+                else
+                    STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
+                fi
+            elif [[ $SYSTEM_PORTABLE_INSTALL == "true" && "$STORAGE_DEVICE" == "$STORAGE_ROOT_DEVICE" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:1,space_cache=v2,ssd"
+            else
+                if [[ $OPTIMIZATION_PROFILE == "nas" ]]; then
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:9,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:12,space_cache=v2,ssd"
+                    fi
+                elif [[ $OPTIMIZATION_PROFILE == "nextcloud_self_hosting" ]]; then
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:6,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:8,space_cache=v2,ssd"
+                    fi
+                else
+                    if [[ $CPU_CLASS == "verylow" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:1,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "low" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:2,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "mid" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:3,space_cache=v2,ssd"
+                    elif [[ $CPU_CLASS == "high" ]]; then
+                        STORAGE_PARTITION_MOUNT_ARGS_CPU="nodatacow,noatime,lazytime,compress=zstd:4,space_cache=v2,ssd"
+                    fi
+                fi
+            fi
+
+            if [[ $RAM_CLASS == "verylow" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
+            elif [[ $RAM_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
+            elif [[ $RAM_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
+            elif [[ $RAM_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
+            elif [[ $RAM_CLASS == "veryhigh" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
+            fi
+
+            STORAGE_MOUNT_ARGS_CHANGED="true"
+
+        fi
+
+    elif [[ $STORAGE_PARTITION_FILESYSTEM == "ext4" ]]; then
+
+        if [[ "$STORAGE_DEVICE_TYPE" == "hdd" ]]; then
+
+            if [[ $CPU_CLASS == "verylow" ]]; then
+            STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            elif [[ $CPU_CLASS == "low" ]]; then
                 STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
-                elif [[ $CPU_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
-                elif [[ $CPU_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
-                fi
-
-                if [[ $RAM_CLASS == "verylow" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
-                elif [[ $RAM_CLASS == "low" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
-                elif [[ $RAM_CLASS == "mid" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
-                elif [[ $RAM_CLASS == "high" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
-                elif [[ $RAM_CLASS == "veryhigh" ]]; then
-                    STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
-                fi
-
+            elif [[ $CPU_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
+            elif [[ $CPU_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
             fi
+
+            if [[ $RAM_CLASS == "verylow" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
+            elif [[ $RAM_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
+            elif [[ $RAM_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
+            elif [[ $RAM_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
+            elif [[ $RAM_CLASS == "veryhigh" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
+            fi
+
+        elif [[ "$STORAGE_DEVICE_TYPE" == "usb" ]]; then
+
+            if [[ $CPU_CLASS == "verylow" ]]; then
+            STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            elif [[ $CPU_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            elif [[ $CPU_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            elif [[ $CPU_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            fi
+
+            if [[ $RAM_CLASS == "verylow" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
+            elif [[ $RAM_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
+            elif [[ $RAM_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
+            elif [[ $RAM_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
+            elif [[ $RAM_CLASS == "veryhigh" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
+            fi
+
+        elif [[ "$STORAGE_DEVICE_TYPE" == "ssd" ]]; then
+
+            if [[ $CPU_CLASS == "verylow" ]]; then
+            STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            elif [[ $CPU_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            elif [[ $CPU_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
+            elif [[ $CPU_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
+            fi
+
+        if [[ $RAM_CLASS == "verylow" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
+            elif [[ $RAM_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
+            elif [[ $RAM_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
+            elif [[ $RAM_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
+            elif [[ $RAM_CLASS == "veryhigh" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
+            fi
+
+        elif [[ "$STORAGE_DEVICE_TYPE" == "nvme" ]]; then
+
+            if [[ $CPU_CLASS == "verylow" ]]; then
+            STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            elif [[ $CPU_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime,data=writeback"
+            elif [[ $CPU_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
+            elif [[ $CPU_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_CPU="noatime"
+            fi
+
+            if [[ $RAM_CLASS == "verylow" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=60"
+            elif [[ $RAM_CLASS == "low" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=90"
+            elif [[ $RAM_CLASS == "mid" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=120"
+            elif [[ $RAM_CLASS == "high" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=150"
+            elif [[ $RAM_CLASS == "veryhigh" ]]; then
+                STORAGE_PARTITION_MOUNT_ARGS_RAM="commit=180"
+            fi
+
+        fi
+    fi
+
+    if [[ "$STORAGE_MOUNT_ARGS_CHANGED" == "true" ]]; then
+        STORAGE_NEW_MOUNT_ARGS="${STORAGE_REQUIRED_ARGS},${STORAGE_PARTITION_MOUNT_ARGS_CPU},${STORAGE_PARTITION_MOUNT_ARGS_RAM}"
+        mount -o remount,"$STORAGE_NEW_MOUNT_ARGS" "$STORAGE_PARTITION_MOUNTPOINT"
+    fi
+
+    if [[ "$STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
+    
+        STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
+
+        if [[ "$HDD_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
+            HDD_STORAGE_OPTIMIZATION_GOAL="latency"
         fi
 
-        if [[ "$STORAGE_MOUNT_ARGS_CHANGED" == "true" ]]; then
-            STORAGE_NEW_MOUNT_ARGS="${STORAGE_REQUIRED_ARGS},${STORAGE_PARTITION_MOUNT_ARGS_CPU},${STORAGE_PARTITION_MOUNT_ARGS_RAM}"
-            mount -o remount,"$STORAGE_NEW_MOUNT_ARGS" "$STORAGE_PARTITION_MOUNTPOINT"
+        if [[ "$HDD_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
+            USB_STORAGE_OPTIMIZATION_GOAL="latency"
         fi
-
-        if [[ "$STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
         
-            STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
-
-            if [[ "$HDD_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
-                HDD_STORAGE_OPTIMIZATION_GOAL="latency"
-            fi
-
-            if [[ "$HDD_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
-                USB_STORAGE_OPTIMIZATION_GOAL="latency"
-            fi
-            
-            if [[ "$SSD_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
-                SSD_STORAGE_OPTIMIZATION_GOAL="latency"
-            fi
-
-            if [[ "$NVME_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
-                NVME_STORAGE_OPTIMIZATION_GOAL="latency"
-            fi
-
-            HDD_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
-            USB_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
-            SSD_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
-            NVME_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
-
+        if [[ "$SSD_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
+            SSD_STORAGE_OPTIMIZATION_GOAL="latency"
         fi
+
+        if [[ "$NVME_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP" == "true" ]]; then
+            NVME_STORAGE_OPTIMIZATION_GOAL="latency"
+        fi
+
+        HDD_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
+        USB_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
+        SSD_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
+        NVME_STORAGE_OPTIMIZATION_GOAL_CHANGED_SWAP="false"
+
+    fi
+}
+
+#By using optimize_storage_device()(---) variable values are isolated from parallel uses of the same function
+optimize_storage_device()(
+
+    STORAGE_DEVICE="$1"
+    STORAGE_DEVICE_PATH="/dev/$STORAGE_DEVICE"
+    SAVED_STORAGE_DEVICE_DATA_FOLDER=$SAVED_STORAGE_DATA_FOLDER/$STORAGE_DEVICE
+    SAVED_STORAGE_DEVICE_DATA_FILE=$SAVED_STORAGE_DEVICE_DATA_FOLDER/$SAVED_STORAGE_DEVICE_DATA_FILE_NAME
+
+    source "$SAVED_STORAGE_DEVICE_DATA_FILE"
+
+    optimize_storage_device_hardware &
+    io_scheduler_optimizations &
+
+    for STORAGE_PARTITION in "$SAVED_STORAGE_DEVICE_DATA_FOLDER/partitions/$STORAGE_DEVICE"*; do
+        optimize_storage_device_partition $STORAGE_PARTITION &
     done
+    wait
+)
+
+for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); do
+    optimize_storage_device $STORAGE_DEVICE &
 done
+wait

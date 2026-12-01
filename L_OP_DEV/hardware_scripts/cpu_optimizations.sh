@@ -343,12 +343,13 @@ elif [[ "$@" == "cpu_frequency_optimizations" ]]; then
 else
 	cpu_multithreading_optimizations
 	if [[ " ${BASIC_CPU_COOLING_PROFILES[*]} " == *" $OPTIMIZATION_PROFILE "* ]]; then
-		cpu_frequency_optimizations
+		cpu_frequency_optimizations &
 	else
-		cpu_scheduler_optimizations
+		cpu_scheduler_optimizations &
 		if [[ "$CPU_COOLING_OPTIMIZATION" == "enabled" ]]; then
-			cpu_frequency_optimizations
+			cpu_frequency_optimizations &
 		fi
-		cpu_performance_optimizations
+		cpu_performance_optimizations &
 	fi
+	wait
 fi

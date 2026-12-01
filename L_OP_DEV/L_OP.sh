@@ -47,30 +47,47 @@ script_clear_screen(){
     fi
 }
 
-script_system_hardware_analysis(){
-    echo "$SCRIPT_MENU_TITLE_BARS"
-    echo "$SCRIPT_NAME: CPU ANALYSIS"
-    echo "$SCRIPT_MENU_TITLE_BARS"
+hardware_cpu_analysis(){
+    echo "$SCRIPT_NAME: CPU ANALYSIS START"
     $CPU_ANALYSIS
-    echo "$SCRIPT_MENU_TITLE_BARS"
-    echo "$SCRIPT_NAME: GPU ANALYSIS"
-    echo "$SCRIPT_MENU_TITLE_BARS"
+    echo "$SCRIPT_NAME: CPU ANALYSIS FINISH"
+}
+
+hardware_gpu_analysis(){
+    echo "$SCRIPT_NAME: GPU ANALYSIS START"
 	$GPU_ANALYSIS
-    echo "$SCRIPT_MENU_TITLE_BARS"
-    echo "$SCRIPT_NAME: RAM ANALYSIS"
-    echo "$SCRIPT_MENU_TITLE_BARS"
+    echo "$SCRIPT_NAME: GPU ANALYSIS FINISH"
+}
+
+hardware_ram_analysis(){
+    echo "$SCRIPT_NAME: RAM ANALYSIS START"
 	$RAM_ANALYSIS
-    echo "$SCRIPT_MENU_TITLE_BARS"
-    echo "$SCRIPT_NAME: STORAGE ANALYSIS"
-    echo "$SCRIPT_MENU_TITLE_BARS"
+    echo "$SCRIPT_NAME: RAM ANALYSIS FINISH"
+}
+
+hardware_storage_analysis(){
+    echo "$SCRIPT_NAME: STORAGE ANALYSIS START"
 	$STORAGE_ANALYSIS
+    echo "$SCRIPT_NAME: STORAGE ANALYSIS FINISH"
+}
+
+script_system_hardware_analysis(){
+    hardware_cpu_analysis &
+    hardware_gpu_analysis &
+    hardware_ram_analysis &
+    hardware_storage_analysis &
+    wait
+}
+
+software_os_analysis(){
+    echo "$SCRIPT_NAME: OS ANALYSIS START"
+    $OS_ANALYSIS
+    echo "$SCRIPT_NAME: OS ANALYSIS FINISH"
 }
 
 script_system_software_analysis(){
-    echo "$SCRIPT_MENU_TITLE_BARS"
-    echo "$SCRIPT_NAME: OS ANALYSIS"
-    echo "$SCRIPT_MENU_TITLE_BARS"
-    $OS_ANALYSIS
+    software_os_analysis &
+    wait
 }
 
 script_system_user_software_analysis(){
@@ -80,37 +97,50 @@ script_system_user_software_analysis(){
     $DE_ANALYSIS
 }
 
+hardware_cpu_optimizations(){
+    echo "$SCRIPT_NAME: CPU OPTIMIZATIONS START"
+    $CPU_OPTIMIZATIONS
+    echo "$SCRIPT_NAME: CPU OPTIMIZATIONS FINISH"
+}
+
+hardware_gpu_optimizations(){
+    echo "$SCRIPT_NAME: GPU OPTIMIZATIONS START"
+	$GPU_OPTIMIZATIONS
+    echo "$SCRIPT_NAME: GPU OPTIMIZATIONS FINISH"
+}
+
+hardware_ram_optimizations(){
+    echo "$SCRIPT_NAME: RAM OPTIMIZATIONS START"
+	$RAM_OPTIMIZATIONS
+    echo "$SCRIPT_NAME: RAM OPTIMIZATIONS FINISH"
+}
+
+hardware_storage_optimizations(){
+    echo "$SCRIPT_NAME: STORAGE OPTIMIZATIONS START"
+	$STORAGE_OPTIMIZATIONS
+    $STORAGE_ANALYSIS
+    echo "$SCRIPT_NAME: STORAGE OPTIMIZATIONS FINISH"
+}
+
 script_system_hardware_optimizations(){
 
     if [[ $OPTIMIZATION_CPU_ENABLED == "enabled" ]]; then
-        echo "$SCRIPT_MENU_TITLE_BARS"
-        echo "$SCRIPT_NAME: CPU OPTIMIZATIONS"
-        echo "$SCRIPT_MENU_TITLE_BARS"
-        $CPU_OPTIMIZATIONS
+        hardware_cpu_optimizations &
     fi
 
     if [[ $OPTIMIZATION_GPU_ENABLED == "enabled" ]]; then
-        echo "$SCRIPT_MENU_TITLE_BARS"
-        echo "$SCRIPT_NAME: GPU OPTIMIZATIONS"
-        echo "$SCRIPT_MENU_TITLE_BARS"
-        $GPU_OPTIMIZATIONS
+        hardware_gpu_optimizations &
     fi
     
     if [[ $OPTIMIZATION_RAM_ENABLED == "enabled" ]]; then
-        echo "$SCRIPT_MENU_TITLE_BARS"
-        echo "$SCRIPT_NAME: RAM OPTIMIZATIONS"
-        echo "$SCRIPT_MENU_TITLE_BARS"
-        $RAM_OPTIMIZATIONS
+        hardware_ram_optimizations &
     fi
 
     if [[ $OPTIMIZATION_STORAGE_ENABLED == "enabled" ]]; then
-        echo "$SCRIPT_MENU_TITLE_BARS"
-        echo "$SCRIPT_NAME: STORAGE OPTIMIZATIONS"
-        echo "$SCRIPT_MENU_TITLE_BARS"
-        $STORAGE_OPTIMIZATIONS
-        $STORAGE_ANALYSIS
+        hardware_storage_optimizations &
     fi
 
+    wait
 }
 
 script_system_software_optimizations(){
@@ -866,8 +896,9 @@ if [[ "$@" == "apply_optimizations" ]]; then
         script_tmpfs_save_data_setup
 
         #REGENERATE ANALYSIS DATA
-        script_system_software_analysis
-        script_system_hardware_analysis
+        script_system_software_analysis &
+        script_system_hardware_analysis &
+        wait
 
         if [[ $OPTIMIZATION_BOOTLOADER_ENABLED == "enabled" ]]; then
             #source $SAVED_CPU_DATA
@@ -886,8 +917,9 @@ if [[ "$@" == "apply_optimizations" ]]; then
     fi
 
     if [[ $COMPATIBILITY_MODE == "disabled" ]]; then
-        script_system_hardware_optimizations
-        script_system_software_optimizations
+        script_system_hardware_optimizations &
+        script_system_software_optimizations &
+        wait
     fi
 
 elif [[ "$@" == "apply_user_optimizations" ]]; then
@@ -904,8 +936,9 @@ elif [[ "$@" == "apply_user_optimizations" ]]; then
     #fi
 
     if [[ $COMPATIBILITY_MODE == "enabled" ]]; then
-        script_system_hardware_optimizations
-        script_system_software_optimizations
+        script_system_hardware_optimizations &
+        script_system_software_optimizations &
+        wait
     fi
     
     script_system_user_software_optimizations

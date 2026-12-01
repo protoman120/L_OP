@@ -136,8 +136,9 @@ cpu_basic_scan(){
 
 cpu_complete_scan(){
     cpu_essential_scan
-    cpu_classification
-    cpu_full_scan
+    cpu_classification &
+    cpu_full_scan &
+    wait
     cpu_save_data
 }
 
