@@ -72,7 +72,8 @@ hardware_storage_analysis(){
 }
 
 script_system_hardware_analysis(){
-    hardware_cpu_analysis &
+    hardware_cpu_analysis
+    #gpu_analysis requires cpu_analysis to be completed first
     hardware_gpu_analysis &
     hardware_ram_analysis &
     hardware_storage_analysis &

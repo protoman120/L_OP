@@ -63,11 +63,6 @@ analyze_gpu() (
 
     CARD="$1"
 
-    [[ -d "$CARD/device" ]] || continue
-    GPU_DRM_CARD=$(basename "$CARD")
-
-    # Ignores connectors such as "card1-eDP-1" "card0-HDMI-A-1" "card0-DP-1"
-    [[ "$GPU_DRM_CARD" =~ ^card[0-9]+$ ]] || continue
     GPU_COUNT=$((GPU_COUNT + 1))
     GPU_DRM_PATH="$CARD"
     GPU_PCI_PATH=$(readlink -f "$GPU_DRM_PATH/device")
@@ -171,6 +166,11 @@ analyze_gpu() (
 )
 
 for CARD in /sys/class/drm/card*; do
+    [[ -d "$CARD/device" ]] || continue
+    GPU_DRM_CARD=$(basename "$CARD")
+
+    # Ignores connectors such as "card1-eDP-1" "card0-HDMI-A-1" "card0-DP-1"
+    [[ "$GPU_DRM_CARD" =~ ^card[0-9]+$ ]] || continue
     analyze_gpu $CARD &
 done
 wait
