@@ -263,8 +263,10 @@ analyze_storage_device()(
     mkdir -p "$SAVED_STORAGE_PARTITIONS_DATA_FOLDER"
 
     analyze_storage_device_hardware &
+    wait
 )
 
 for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); do
-    analyze_storage_device $STORAGE_DEVICE
+    analyze_storage_device $STORAGE_DEVICE &
 done
+wait

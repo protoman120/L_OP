@@ -142,11 +142,12 @@ kernel_debug_optimizations(){
     fi
 }
 
-kernel_scheduler_optimizations
-kernel_memory_optimizations
-kernel_pcie_optimizations
-kernel_usb_optimizations
-kernel_bluetooth_optimizations
-kernel_timer_optimizations
-kernel_logging_optimizations
-kernel_debug_optimizations
+kernel_scheduler_optimizations &
+kernel_memory_optimizations &
+kernel_pcie_optimizations &
+kernel_usb_optimizations &
+kernel_bluetooth_optimizations &
+kernel_timer_optimizations &
+kernel_logging_optimizations &
+kernel_debug_optimizations &
+wait

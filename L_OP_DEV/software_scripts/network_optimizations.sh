@@ -56,7 +56,13 @@ else
     RPS_MASK="3"
 fi
 
-for NIC in /sys/class/net/*; do
+optimize_rx_queue()(
+    RX_QUEUE="$1"
+    echo "$RPS_MASK" |  tee "$RX_QUEUE/rps_cpus"
+)
+
+optimize_nic()(
+    NIC="$1"
     NIC=$(basename "$NIC") #Basename: Keeps only the final part of the path, ex. /sys/class/net/enp5s0 -> NIC=enp5s0
     NIC_SYSFS_PATH=/sys/class/net/$NIC
     echo on | tee "$NIC_SYSFS_PATH/power/control"
@@ -66,10 +72,15 @@ for NIC in /sys/class/net/*; do
 
     for RX_QUEUE in /sys/class/net/$NIC/queues/rx-*; do
         [[ -e "$RX_QUEUE/rps_cpus" ]] || continue
-
-        echo "$RPS_MASK" |  tee "$RX_QUEUE/rps_cpus"
+        optimize_rx_queue &
     done
+    wait
+)
+
+for NIC in /sys/class/net/*; do
+    optimize_nic &
 done
+wait
 
 if [[ "$CPU_OPTIMIZATION_GOAL" == "latency" ]]; then
     if [[ $CPU_CLASS == "verylow" ]]; then

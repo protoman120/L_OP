@@ -9,13 +9,13 @@ source $SAVED_RAM_DATA
 source $SAVED_ROOT_STORAGE_DATA
 #############################################################################
 
-tmpfs_cache_dir(){
+tmpfs_cache_dir()(
 
-    local SYSTEM_DIR="$1"
-    local TMPFS_FOLDER_DIR="$2"
+    SYSTEM_DIR="$1"
+    TMPFS_FOLDER_DIR="$2"
 
     if [ -e "$SYSTEM_DIR" ]; then
-        local TMPFS_DIR="${TMPFS_FOLDER_DIR}${SYSTEM_DIR}"
+        TMPFS_DIR="${TMPFS_FOLDER_DIR}${SYSTEM_DIR}"
 
         mkdir -p "$TMPFS_DIR"
 
@@ -23,7 +23,7 @@ tmpfs_cache_dir(){
         mount --bind "$TMPFS_DIR" "$SYSTEM_DIR"
     fi
 
-}
+)
 
 TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
 
@@ -126,12 +126,13 @@ elif [[ $RAM_CLASS == "high" || $RAM_CLASS == "veryhigh" ]]; then
     fi
 fi
 
-#INITIALITZATION OF THE VARIABLE THAT WILL CONATIN THE LIST OF DIRECTORIES TO BE SET UP FOR TMPFS
-SYSTEM_CACHE_DIRS=()
+mount_tmpfs_cache_dir()(
+    SYSTEM_DIR="$1"
+    tmpfs_cache_dir "$SYSTEM_DIR" "$MAIN_TMPFS_CACHE_DIR"
+    mount -o remount,bind,x-gvfs-hide "$SYSTEM_DIR"
+)
 
-if [[ "$TMPFS_SYSTEM_CACHES_ENABLED" == "true" ]]; then
-    #CACHING "/var/cache" BREAKS LINUX MINT'S UPDATE MANAGER, MAYBE OTHERS TOO
-    #"/var/cache"
+add_tmpfs_system_caches(){
 
     SYSTEM_CACHE_DIRS+=(
         "/tmp"
@@ -144,9 +145,14 @@ if [[ "$TMPFS_SYSTEM_CACHES_ENABLED" == "true" ]]; then
         
         "/home/$SYSTEM_USER/.cache"
     )
-fi
 
-if [[ "$TMPFS_EXTRA_SYSTEM_CACHES_ENABLED" == "true" ]]; then
+    for SYSTEM_CACHE_DIR in "${SYSTEM_CACHE_DIRS[@]}"; do
+        mount_tmpfs_cache_dir $SYSTEM_CACHE_DIR &
+    done
+    wait
+}
+
+add_tmpfs_extra_system_caches(){
 
     OTHER_CACHE_DIRS+=(
         "/var/cache/debconf"
@@ -167,24 +173,24 @@ if [[ "$TMPFS_EXTRA_SYSTEM_CACHES_ENABLED" == "true" ]]; then
         "/home/$SYSTEM_USER/.config/*/*Cache*"
     )
 
-    for OTHER_CACHES in "${OTHER_CACHE_DIRS[@]}"; do
-        SYSTEM_CACHE_DIRS+=(
-            #NOTE: DO NOT USE "$OTHER_CACHES" WITH "" AS THE /*/ WILL NOT BE REPLACED BY THE DIFFERENT FOLDER NAMES AND THUS NOT WORK
-            $OTHER_CACHES
-        )
+    for OTHER_CACHE_DIR in "${OTHER_CACHE_DIRS[@]}"; do
+        #NOTE: DO NOT USE "$OTHER_CACHES" WITH "" AS THE /*/ WILL NOT BE REPLACED BY THE DIFFERENT FOLDER NAMES AND THUS NOT WORK
+        mount_tmpfs_cache_dir $OTHER_CACHE_DIR &
     done
-fi
+    wait
+}
 
-if [[ "$TMPFS_FLATPAK_CACHES_ENABLED" == "true" ]]; then
+add_tmpfs_flatpak_caches(){
+
     for FLATPAK_CACHE_DIR in "/home/$SYSTEM_USER/.var/app/*/cache"; do
-        SYSTEM_CACHE_DIRS+=(
-            #NOTE: DO NOT USE "$FLATPAK_CACHE_DIR" WITH "" AS THE /*/ WILL NOT BE REPLACED BY THE DIFFERENT FOLDER NAMES AND THUS NOT WORK
-            $FLATPAK_CACHE_DIR
-        )
+        #NOTE: DO NOT USE "$FLATPAK_CACHE_DIR" WITH "" AS THE /*/ WILL NOT BE REPLACED BY THE DIFFERENT FOLDER NAMES AND THUS NOT WORK
+        mount_tmpfs_cache_dir $FLATPAK_CACHE_DIR &
     done
-fi
+    wait
+}
 
-if [[ "$TMPFS_GAMING_CACHES_ENABLED" == "true" ]]; then
+add_tmpfs_gaming_caches(){
+
     HEROIC_CACHE_DIRS=(
         "/home/$SYSTEM_USER/.config/heroic/GPUCache"
         "/home/$SYSTEM_USER/.config/heroic/Cache"
@@ -192,9 +198,7 @@ if [[ "$TMPFS_GAMING_CACHES_ENABLED" == "true" ]]; then
     )
 
     for HEROIC_SHADERCACHE_DIR in "${HEROIC_CACHE_DIRS[@]}"; do
-        SYSTEM_CACHE_DIRS+=(
-            $HEROIC_SHADERCACHE_DIR
-        )
+        mount_tmpfs_cache_dir $HEROIC_SHADERCACHE_DIR &
     done
 
     STEAM_CACHE_DIRS=(
@@ -206,9 +210,7 @@ if [[ "$TMPFS_GAMING_CACHES_ENABLED" == "true" ]]; then
     )
 
     for STEAM_CACHE_DIR in "${STEAM_CACHE_DIRS[@]}"; do
-        SYSTEM_CACHE_DIRS+=(
-            $STEAM_CACHE_DIR
-        )
+        mount_tmpfs_cache_dir $STEAM_CACHE_DIR &
     done
 
     PRISM_LAUNCHER_MINECRAFT_CACHE_DIRS=(
@@ -222,14 +224,13 @@ if [[ "$TMPFS_GAMING_CACHES_ENABLED" == "true" ]]; then
     )
 
     for PRISM_LAUNCHER_MINECRAFT_CACHE_DIR in "${PRISM_LAUNCHER_MINECRAFT_CACHE_DIRS[@]}"; do
-        SYSTEM_CACHE_DIRS+=(
-            #NOTE: DO NOT USE "$PUFFERPANEL_MINECRAFT_CACHE_DIR" WITH "" AS THE /*/ WILL NOT BE REPLACED BY THE DIFFERENT FOLDER NAMES AND THUS NOT WORK
-            $PUFFERPANEL_MINECRAFT_CACHE_DIR
-        )
+        #NOTE: DO NOT USE "$PRISM_LAUNCHER_MINECRAFT_CACHE_DIR" WITH "" AS THE /*/ WILL NOT BE REPLACED BY THE DIFFERENT FOLDER NAMES AND THUS NOT WORK
+        mount_tmpfs_cache_dir $PRISM_LAUNCHER_MINECRAFT_CACHE_DIR &
     done
-fi
+    wait
+}
 
-if [[ "$TMPFS_SERVER_CACHES_ENABLED" == "true" ]]; then
+add_tmpfs_server_caches(){
     PUFFERPANEL_MINECRAFT_SERVER_CACHE_DIRS=(
         "/var/lib/pufferpanel/cache"
 
@@ -244,16 +245,35 @@ if [[ "$TMPFS_SERVER_CACHES_ENABLED" == "true" ]]; then
     )
 
     for PUFFERPANEL_MINECRAFT_CACHE_DIR in "${PUFFERPANEL_MINECRAFT_SERVER_CACHE_DIRS[@]}"; do
-        SYSTEM_CACHE_DIRS+=(
-            #NOTE: DO NOT USE "$PUFFERPANEL_MINECRAFT_CACHE_DIR" WITH "" AS THE /*/ WILL NOT BE REPLACED BY THE DIFFERENT FOLDER NAMES AND THUS NOT WORK
-            $PUFFERPANEL_MINECRAFT_CACHE_DIR
-        )
+        #NOTE: DO NOT USE "$PUFFERPANEL_MINECRAFT_CACHE_DIR" WITH "" AS THE /*/ WILL NOT BE REPLACED BY THE DIFFERENT FOLDER NAMES AND THUS NOT WORK
+        mount_tmpfs_cache_dir $PUFFERPANEL_MINECRAFT_CACHE_DIR &
     done
-fi
+    wait
+}
 
-for SYSTEM_DIR in "${SYSTEM_CACHE_DIRS[@]}"; do
-    tmpfs_cache_dir "$SYSTEM_DIR" "$MAIN_TMPFS_CACHE_DIR"
-    mount -o remount,bind,x-gvfs-hide "$SYSTEM_DIR"
-done
+dirs_to_tmpfs(){
 
+    if [[ "$TMPFS_SYSTEM_CACHES_ENABLED" == "true" ]]; then
+        add_tmpfs_system_caches &
+    fi
+
+    if [[ "$TMPFS_EXTRA_SYSTEM_CACHES_ENABLED" == "true" ]]; then
+        add_tmpfs_extra_system_caches &
+    fi
+
+    if [[ "$TMPFS_FLATPAK_CACHES_ENABLED" == "true" ]]; then
+        add_tmpfs_flatpak_caches &
+    fi
+
+    if [[ "$TMPFS_GAMING_CACHES_ENABLED" == "true" ]]; then
+        add_tmpfs_gaming_caches &
+    fi
+
+    if [[ "$TMPFS_SERVER_CACHES_ENABLED" == "true" ]]; then
+        add_tmpfs_server_caches &
+    fi
+    wait
+}
+
+dirs_to_tmpfs
 chmod -R 1777 "$MAIN_TMPFS_CACHE_DIR"
