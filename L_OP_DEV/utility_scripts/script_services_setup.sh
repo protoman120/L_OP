@@ -60,7 +60,16 @@ script_enable_user_systemd_service(){
  	 systemctl enable "$SCRIPT_SERVICE_NAME_USER"
 }
 
-script_create_systemd_service
-script_enable_systemd_service
-script_create_user_systemd_service
-script_enable_user_systemd_service
+script_setup_systemd_service(){
+	script_create_systemd_service
+	script_enable_systemd_service
+}
+
+script_setup_user_systemd_service(){
+	script_create_user_systemd_service
+	script_enable_user_systemd_service
+}
+
+script_setup_systemd_service &
+script_setup_user_systemd_service &
+wait

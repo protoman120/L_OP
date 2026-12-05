@@ -3,8 +3,14 @@
 ##################################################################
 #IMPORTANT: SCRIPT DIRS SETUP
 source ./utility_scripts/script_directories.sh
-source $SAVED_OPTIMIZATION_GOALS
-source $SAVED_OS_DATA
+##################################################################
+#REQUIRED FOR CPU_ANALYSIS:
+if [ -e $SAVED_OPTIMIZATION_GOALS ]; then
+    source $SAVED_OPTIMIZATION_GOALS
+fi
+if [ -e $SAVED_OS_DATA ]; then
+    source $SAVED_OS_DATA
+fi
 ##################################################################
 
 cpu_save_data(){
@@ -58,14 +64,14 @@ cpu_essential_scan(){
     else
         CPU_MULTITHREADING_ACTIVE="false"
     fi
-    CPU_MAX_FREQ=$(cat $CPU_PATH/cpu0/cpufreq/cpuinfo_max_freq 2>/dev/null || echo 0)
+    CPU_MAX_FREQ=$(cat $CPU_PATH/cpu0/cpufreq/cpuinfo_max_freq 2>/dev/null)
 }
 
 cpu_full_scan(){
     #NOTE: BEFORE USING THIS YOU'LL WANT TO USE "cpu_essential_scan" AND "cpu_classification" FIRST
     CPU_MODEL=$(grep "model name" /proc/cpuinfo | head -1 | cut -d: -f2 | xargs)
 
-    CPU_MIN_FREQ=$(cat $CPU_PATH/cpu0/cpufreq/cpuinfo_min_freq 2>/dev/null || echo 0)
+    CPU_MIN_FREQ=$(cat $CPU_PATH/cpu0/cpufreq/cpuinfo_min_freq 2>/dev/null)
     CPU_MIN_FREQ_HUMAN_READABLE_GHZ=$(echo "scale=2; $CPU_MIN_FREQ/1000000" | bc -l)
     CPU_MIN_FREQ_HUMAN_READABLE_MHZ=$(echo "scale=0; $CPU_MIN_FREQ/1000" | bc -l)
 
@@ -100,6 +106,7 @@ cpu_full_scan(){
 
 cpu_classification(){
     if [[ $SYSTEM_VM == "true" ]]; then
+        #In VMs, frequency might be not reported correctly, so only core count is used instead.
         if (( CPU_CORES <= 2 )); then
             CPU_CLASS="verylow"
         elif (( CPU_CORES <= 4 )); then
@@ -136,9 +143,8 @@ cpu_basic_scan(){
 
 cpu_complete_scan(){
     cpu_essential_scan
-    cpu_classification &
-    cpu_full_scan &
-    wait
+    cpu_classification
+    cpu_full_scan
     cpu_save_data
 }
 

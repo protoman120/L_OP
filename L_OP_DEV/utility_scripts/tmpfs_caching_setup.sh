@@ -1,13 +1,17 @@
 #!/bin/bash
 
-#############################################################################
-#IMPORTANT: SCRIPT DIRS SETUP (OPTIMIZATIONS - MAIN/TMFPS SCRIPT ONLY)
-cd /var/lib/L_OP_DEV
+##################################################################
+#IMPORTANT: SCRIPT DIRS SETUP (OPTIMIZATIONS)
 source ./utility_scripts/script_directories.sh
 source $SAVED_OPTIMIZATION_GOALS
+source $SAVED_CPU_DATA
 source $SAVED_RAM_DATA
 source $SAVED_ROOT_STORAGE_DATA
-#############################################################################
+source $SAVED_SWAP_STORAGE_DATA
+source $SAVED_OS_DATA
+source $SAVED_DE_DATA
+source $SAVED_BOOTLOADER_DATA
+##################################################################
 
 tmpfs_cache_dir()(
 

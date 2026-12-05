@@ -3,7 +3,13 @@
 ##################################################################
 #IMPORTANT: SCRIPT DIRS SETUP
 source ./utility_scripts/script_directories.sh
-source $SAVED_CPU_DATA
+##################################################################
+#REQUIRED FOR GPU_ANALYSIS:
+if [ -e $SAVED_CPU_DATA ]; then
+    source $SAVED_CPU_DATA
+else
+    echo "ERROR: CPU analysis data is required to analyze iGPUs."
+fi
 ##################################################################
 
 if [[ -e $SAVED_GPU_DATA ]]; then

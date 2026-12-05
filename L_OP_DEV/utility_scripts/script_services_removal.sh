@@ -16,5 +16,6 @@ script_remove_user_systemd_service(){
 	 rm $SCRIPT_L_OP_USER_SERVICE
 }
 
-script_remove_systemd_service
-script_remove_user_systemd_service
+script_remove_systemd_service &
+script_remove_user_systemd_service &
+wait

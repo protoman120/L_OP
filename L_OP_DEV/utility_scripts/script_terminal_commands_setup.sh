@@ -33,5 +33,6 @@ EOF
     chmod 755 $SCRIPT_L_OP_COMMAND_FILE
 }
 
-lop_command_setup
-l_op_command_setup
+lop_command_setup &
+l_op_command_setup &
+wait

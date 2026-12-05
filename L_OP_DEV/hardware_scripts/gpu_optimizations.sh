@@ -272,12 +272,14 @@ optimize_gpu()(
     if [[ " ${BASIC_GPU_COOLING_PROFILES[*]} " == *" $OPTIMIZATION_PROFILE "* ]]; then
         gpu_performance_optimizations &
         gpu_auto_power_tuner &
+        wait
     elif [[ "$GPU_COOLING_OPTIMIZATION" == "enabled" ]]; then
         gpu_power_optimizations &
         gpu_performance_optimizations &
         gpu_auto_power_tuner &
+        wait
     fi
-    wait
+
 )
 
 for GPU_FILE in "$SAVED_GPU_DATA_FOLDER"/card*/$SAVED_GPU_DATA_FILE_NAME; do

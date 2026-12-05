@@ -57,9 +57,8 @@ ram_basic_scan(){
 
 ram_complete_scan(){
     ram_essential_scan
-    ram_classification &
-    ram_full_scan &
-	wait
+    ram_classification
+    ram_full_scan
     ram_save_data
 }
 
