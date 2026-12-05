@@ -425,7 +425,6 @@ install_script(){
     script_system_software_analysis
     script_system_user_software_analysis
 	script_system_hardware_analysis
-    wait
 
     source $SAVED_ROOT_STORAGE_DATA
     source $SAVED_OS_DATA
@@ -898,9 +897,8 @@ if [[ "$@" == "apply_optimizations" ]]; then
         script_tmpfs_save_data_setup
 
         #REGENERATE ANALYSIS DATA
-        script_system_software_analysis &
-        script_system_hardware_analysis &
-        wait
+        script_system_software_analysis
+        script_system_hardware_analysis
 
         if [[ $OPTIMIZATION_BOOTLOADER_ENABLED == "enabled" ]]; then
             #source $SAVED_CPU_DATA
@@ -919,9 +917,8 @@ if [[ "$@" == "apply_optimizations" ]]; then
     fi
 
     if [[ $COMPATIBILITY_MODE == "disabled" ]]; then
-        script_system_hardware_optimizations &
-        script_system_software_optimizations &
-        wait
+        script_system_hardware_optimizations
+        script_system_software_optimizations
     fi
 
 elif [[ "$@" == "apply_user_optimizations" ]]; then
@@ -938,9 +935,8 @@ elif [[ "$@" == "apply_user_optimizations" ]]; then
     #fi
 
     if [[ $COMPATIBILITY_MODE == "enabled" ]]; then
-        script_system_hardware_optimizations &
-        script_system_software_optimizations &
-        wait
+        script_system_hardware_optimizations
+        script_system_software_optimizations
     fi
     
     script_system_user_software_optimizations
