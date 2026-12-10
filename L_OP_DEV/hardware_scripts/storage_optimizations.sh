@@ -1816,7 +1816,6 @@ optimize_storage_device()(
     for STORAGE_PARTITION in "$SAVED_STORAGE_DEVICE_DATA_FOLDER/partitions/$STORAGE_DEVICE"*; do
         optimize_storage_device_partition $STORAGE_PARTITION &
     done
-    wait
 )
 
 for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); do

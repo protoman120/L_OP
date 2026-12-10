@@ -917,8 +917,9 @@ if [[ "$@" == "apply_optimizations" ]]; then
     fi
 
     if [[ $COMPATIBILITY_MODE == "disabled" ]]; then
-        script_system_hardware_optimizations
-        script_system_software_optimizations
+        script_system_hardware_optimizations &
+        script_system_software_optimizations &
+        wait
     fi
 
 elif [[ "$@" == "apply_user_optimizations" ]]; then
@@ -935,8 +936,9 @@ elif [[ "$@" == "apply_user_optimizations" ]]; then
     #fi
 
     if [[ $COMPATIBILITY_MODE == "enabled" ]]; then
-        script_system_hardware_optimizations
-        script_system_software_optimizations
+        script_system_hardware_optimizations &
+        script_system_software_optimizations &
+        wait
     fi
     
     script_system_user_software_optimizations

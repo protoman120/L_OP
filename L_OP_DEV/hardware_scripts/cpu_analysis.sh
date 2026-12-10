@@ -13,6 +13,8 @@ if [ -e $SAVED_OS_DATA ]; then
 fi
 ##################################################################
 
+CPU_PATH="/sys/devices/system/cpu"
+
 cpu_save_data(){
     cat > $SAVED_CPU_DATA <<EOF
         CPU_PATH=$(printf '%q' "$CPU_PATH")
@@ -51,8 +53,6 @@ cpu_save_data(){
 
 EOF
 }
-
-CPU_PATH="/sys/devices/system/cpu"
 
 cpu_essential_scan(){
     CPU_VENDOR_ID=$(grep "vendor_id" /proc/cpuinfo | head -1 | cut -d: -f2 | xargs)
@@ -120,7 +120,7 @@ cpu_classification(){
             CPU_CLASS="mid"
         fi
     else
-        if (( CPU_MAX_FREQ <= 300000 || CPU_CORES <= 2 )); then #VERY LOW CPU CLASS, MAX OF 3GHZ OR LOWER OR 4 CORES OR LESS
+        if (( CPU_MAX_FREQ <= 3000000 || CPU_CORES <= 2 )); then #VERY LOW CPU CLASS, MAX OF 3GHZ OR LOWER OR 4 CORES OR LESS
             CPU_CLASS="verylow"
         elif (( CPU_MAX_FREQ <= 3500000 || CPU_CORES <= 4 )); then #LOW CPU CLASS, MAX 3.5GHZ OR 4 CORES
             CPU_CLASS="low"
@@ -135,6 +135,142 @@ cpu_classification(){
     fi
 }
 
+cpu_thread_save_data(){
+    CPU_THREAD_SAVE_DATA_DIR="$1"
+    cat > $CPU_THREAD_SAVE_DATA_DIR <<EOF
+        CPU_THREAD_DIR=$(printf '%q' "$CPU_THREAD_DIR")
+
+        #THREAD FREQUENCY:
+        CPU_THREAD_MIN_FREQ=$(printf '%q' "$CPU_THREAD_MIN_FREQ")
+        CPU_THREAD_MIN_FREQ_MHZ=$(printf '%q' "$CPU_THREAD_MIN_FREQ_MHZ")
+        CPU_THREAD_MIN_FREQ_GHZ=$(printf '%q' "$CPU_THREAD_MIN_FREQ_GHZ")
+
+        CPU_THREAD_MAX_FREQ=$(printf '%q' "$CPU_THREAD_MAX_FREQ")
+        CPU_THREAD_MAX_FREQ_MHZ=$(printf '%q' "$CPU_THREAD_MAX_FREQ_MHZ")
+        CPU_THREAD_MAX_FREQ_GHZ=$(printf '%q' "$CPU_THREAD_MAX_FREQ_GHZ")
+
+        #THREAD CLASSIFICATION:
+        CPU_THREAD_CLASS=$(printf '%q' "$CPU_THREAD_CLASS")
+EOF
+}
+
+
+cpu_thread_classification(){
+    if (( CPU_THREAD_MAX_FREQ <= 300000 )); then #VERY LOW THREAD CLASS, MAX OF 3GHZ
+        CPU_THREAD_CLASS="verylow"
+    elif (( CPU_THREAD_MAX_FREQ <= 3500000 )); then #LOW THREAD CLASS, MAX 3.5GHZ
+        CPU_THREAD_CLASS="low"
+    elif (( CPU_THREAD_MAX_FREQ <= 4000000 )); then #MEDIUM THREAD CLASS, MAX 4GHZ
+        CPU_THREAD_CLASS="mid"
+    elif (( CPU_THREAD_MAX_FREQ >= 4000000 )); then #HIGH THREAD CLASS, AT LEAST 4.5GHZ
+        CPU_THREAD_CLASS="high"
+    else
+        echo "CPU_THREAD_CLASS NOT SELECTED CORRECLY, APPLYING AUTO, LOW-RANGE, PLEASE NOTIFY OF THIS ISSUE"
+        CPU_THREAD_CLASS="low"
+    fi
+    
+    if [ -e "$CPU_TMPFS_DATA_DIR" ]; then
+        CPU_THREAD_TMPFS_CLASS_DIR="$CPU_TMPFS_DATA_DIR/$CPU_THREAD_CLASS"
+        if [ -e "$CPU_THREAD_TMPFS_CLASS_DIR" ]; then
+            echo ""
+        else
+            mkdir -p "$CPU_THREAD_TMPFS_CLASS_DIR"
+        fi
+        CPU_THREAD_TMPFS_CLASS_FILE_DIR=$CPU_THREAD_TMPFS_CLASS_DIR/$CPU_THREAD
+        cpu_thread_save_data $CPU_THREAD_TMPFS_CLASS_FILE_DIR
+    fi
+}
+
+cpu_thread_analysis()(
+
+    CPU_THREAD="$1"
+    CPU_THREAD_DIR="$2"
+    CPU_THREAD_SAVED_DATA_FOLDER_DIR="$3"
+
+    mkdir -p "$CPU_THREAD_SAVED_DATA_FOLDER_DIR"
+    CPU_THREAD_SAVED_DATA_DIR="$CPU_THREAD_SAVED_DATA_FOLDER_DIR/$SAVED_CPU_THREAD_DATA_FILE_NAME"
+
+    CPU_THREAD_MIN_FREQ=$(cat $CPU_THREAD_DIR/cpufreq/cpuinfo_min_freq 2>/dev/null)
+    CPU_THREAD_MAX_FREQ=$(cat $CPU_THREAD_DIR/cpufreq/cpuinfo_max_freq 2>/dev/null)
+
+    CPU_THREAD_MIN_FREQ_MHZ=$(echo "scale=0; $CPU_THREAD_MIN_FREQ/1000" | bc -l)
+    CPU_THREAD_MIN_FREQ_GHZ=$(echo "scale=2; $CPU_THREAD_MIN_FREQ/1000000" | bc -l)
+
+    CPU_THREAD_MAX_FREQ_MHZ=$(echo "scale=0; $CPU_THREAD_MAX_FREQ/1000" | bc -l)
+    CPU_THREAD_MAX_FREQ_GHZ=$(echo "scale=2; $CPU_THREAD_MAX_FREQ/1000000" | bc -l)
+
+    cpu_thread_classification
+    cpu_thread_save_data $CPU_THREAD_SAVED_DATA_DIR
+)
+
+scan_cpu_threads(){
+    CPU_THREADS=$(nproc)
+    for ((i=0; i<CPU_THREADS; i++)); do
+        CPU_THREAD="cpu$i"
+        CPU_THREAD_DIR="$CPU_PATH/$CPU_THREAD"
+        CPU_THREAD_SAVED_DATA_FOLDER_DIR="$SAVED_CPU_THREAD_DATA_FOLDER/$CPU_THREAD"
+        cpu_thread_analysis $CPU_THREAD $CPU_THREAD_DIR $CPU_THREAD_SAVED_DATA_FOLDER_DIR &
+    done
+    wait
+}
+
+create_cpu_tmpfs_data_folder(){
+    TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
+    if [ -e "$SCRIPT_TMPFS_DATA" ]; then
+        CPU_TMPFS_DATA_DIR="$SAVED_CPU_TMPFS_DATA_FOLDER"
+        mkdir -p "$CPU_TMPFS_DATA_DIR"
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$CPU_TMPFS_DATA_DIR"
+    fi
+}
+
+cpu_classification_with_threads(){
+    if [ -e "$CPU_TMPFS_DATA_DIR" ]; then
+        CPU_THREAD_TMPFS_VERYLOW_CLASS_DIR="$CPU_TMPFS_DATA_DIR/verylow"
+        if [ -e "$CPU_THREAD_TMPFS_VERYLOW_CLASS_DIR" ]; then
+            CPU_THREAD_COUNT_VERYLOW_CLASS=$(find "$CPU_THREAD_TMPFS_VERYLOW_CLASS_DIR" -mindepth 1 -maxdepth 1 -type f | wc -l)
+        else
+            CPU_THREAD_COUNT_VERYLOW_CLASS=0
+        fi
+
+        CPU_THREAD_TMPFS_LOW_CLASS_DIR="$CPU_TMPFS_DATA_DIR/low"
+        if [ -e "$CPU_THREAD_TMPFS_LOW_CLASS_DIR" ]; then
+            CPU_THREAD_COUNT_LOW_CLASS=$(find "$CPU_THREAD_TMPFS_LOW_CLASS_DIR" -mindepth 1 -maxdepth 1 -type f | wc -l)
+        else
+            CPU_THREAD_COUNT_LOW_CLASS=0
+        fi
+
+        CPU_THREAD_TMPFS_MID_CLASS_DIR="$CPU_TMPFS_DATA_DIR/mid"
+        if [ -e "$CPU_THREAD_TMPFS_MID_CLASS_DIR" ]; then
+            CPU_THREAD_COUNT_MID_CLASS=$(find "$CPU_THREAD_TMPFS_MID_CLASS_DIR" -mindepth 1 -maxdepth 1 -type f | wc -l)
+        else
+            CPU_THREAD_COUNT_MID_CLASS=0
+        fi
+
+        CPU_THREAD_TMPFS_HIGH_CLASS_DIR="$CPU_TMPFS_DATA_DIR/high"
+        if [ -e "$CPU_THREAD_TMPFS_HIGH_CLASS_DIR" ]; then
+            CPU_THREAD_COUNT_HIGH_CLASS=$(find "$CPU_THREAD_TMPFS_HIGH_CLASS_DIR" -mindepth 1 -maxdepth 1 -type f | wc -l)
+        else
+            CPU_THREAD_COUNT_HIGH_CLASS=0
+        fi
+
+        if (( CPU_THREAD_COUNT_VERYLOW_CLASS != 0 )) && (( CPU_THREAD_COUNT_VERYLOW_CLASS >= CPU_THREAD_COUNT_LOW_CLASS )) && (( CPU_THREAD_COUNT_VERYLOW_CLASS >= CPU_THREAD_COUNT_MID_CLASS )) && (( CPU_THREAD_COUNT_VERYLOW_CLASS >= CPU_THREAD_COUNT_HIGH_CLASS )); then
+            CPU_CLASS="verylow"
+        elif (( CPU_THREAD_COUNT_LOW_CLASS != 0 )) && (( CPU_THREAD_COUNT_LOW_CLASS >= CPU_THREAD_COUNT_VERYLOW_CLASS )) && (( CPU_THREAD_COUNT_LOW_CLASS >= CPU_THREAD_COUNT_MID_CLASS )) && (( CPU_THREAD_COUNT_LOW_CLASS >= CPU_THREAD_COUNT_HIGH_CLASS )); then
+            CPU_CLASS="low"
+        elif (( CPU_THREAD_COUNT_MID_CLASS != 0 )) && (( CPU_THREAD_COUNT_MID_CLASS >= CPU_THREAD_COUNT_VERYLOW_CLASS )) && (( CPU_THREAD_COUNT_MID_CLASS >= CPU_THREAD_COUNT_LOW_CLASS )) && (( CPU_THREAD_COUNT_MID_CLASS >= CPU_THREAD_COUNT_HIGH_CLASS )); then
+            CPU_CLASS="mid"
+        elif (( CPU_THREAD_COUNT_HIGH_CLASS != 0 )) && (( CPU_THREAD_COUNT_HIGH_CLASS >= CPU_THREAD_COUNT_VERYLOW_CLASS )) && (( CPU_THREAD_COUNT_HIGH_CLASS >= CPU_THREAD_COUNT_LOW_CLASS )) && (( CPU_THREAD_COUNT_HIGH_CLASS >= CPU_THREAD_COUNT_MID_CLASS )); then
+            CPU_CLASS="high"
+        else
+            CPU_CLASS="ERROR"
+        fi
+    else
+        echo "ERROR: CPU threads not detected correcly, using previous CPU scan "
+        cpu_complete_scan
+    fi
+}
+
+
 cpu_basic_scan(){
     cpu_essential_scan
     cpu_classification
@@ -148,11 +284,20 @@ cpu_complete_scan(){
     cpu_save_data
 }
 
-if [[ "$@" == "cpu_basic_scan" ]]; then
-    cpu_basic_scan
-elif [[ "$@" == "cpu_complete_scan" ]]; then
-    cpu_complete_scan
-else
+new_cpu_analysis(){
+    create_cpu_tmpfs_data_folder
+    if [[ $SYSTEM_VM == "true" ]]; then
+        cpu_complete_scan
+    else
+        scan_cpu_threads
+        cpu_classification_with_threads
+        cpu_essential_scan
+        cpu_full_scan
+        cpu_save_data
+    fi
+}
+
+cpu_analysis(){
     if [[ $SYSTEM_PORTABLE_INSTALL == "true" ]]; then
         cpu_basic_scan
         if [[ $SCANNED_CPU_VENDOR_ID != "CPU_VENDOR_ID" || $SCANNED_CPU_CLASSIFICATION != "CPU_CLASS" ]]; then
@@ -161,4 +306,13 @@ else
     else
         cpu_complete_scan
     fi
+}
+
+if [[ "$@" == "cpu_basic_scan" ]]; then
+    cpu_basic_scan
+elif [[ "$@" == "cpu_complete_scan" ]]; then
+    cpu_complete_scan
+else
+    #cpu_analysis
+    new_cpu_analysis
 fi

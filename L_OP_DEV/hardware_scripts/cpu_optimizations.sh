@@ -213,6 +213,29 @@ cpu_scheduler_optimizations(){
 	fi
 }
 
+cpu_performance_optimizations_cpu_threads()(
+	
+	CPU_DIR="$1"
+	CPU_GOVERNOR="$2"
+	CPU_ENERGY_PERFORMANCE_PREFERENCE="$3"
+
+	if [[ $CPU_CLASS == "verylow" ]]; then
+		echo auto | tee "$CPU_DIR/power/control"
+	else
+		echo on | tee "$CPU_DIR/power/control"
+	fi
+	
+	if [[ $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
+		echo "enabled" | tee "$CPU_DIR/power/async"
+	else
+		echo "disabled" | tee "$CPU_DIR/power/async" #Specially for gaming, it has to be disabled, else it gives rendering issues, specially with frame generation
+	fi
+
+	echo "$CPU_GOVERNOR" | tee "$CPU_DIR/cpufreq/scaling_governor"
+	echo "$CPU_ENERGY_PERFORMANCE_PREFERENCE" | tee "$CPU_DIR/cpufreq/energy_performance_preference"
+
+)
+
 cpu_performance_optimizations(){
 
 	if [[ $CPU_CLASS == "verylow" ]]; then
@@ -220,40 +243,20 @@ cpu_performance_optimizations(){
 	else
 		echo on | tee "$CPU_PATH/power/control"
 	fi
-	
-	if [[ $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-        echo "enabled" | tee "$CPU_DIR/power/async"
-    else
-        echo "disabled" | tee "$CPU_DIR/power/async"
-	fi
 
 	CPU_GOVERNOR="performance"
 	CPU_ENERGY_PERFORMANCE_PREFERENCE="performance"
 
 	for ((i=0; i<CPU_THREADS; i++)); do
-
 	    CPU_DIR="$CPU_PATH/cpu$i"
-
-	    if [[ $CPU_CLASS == "verylow" ]]; then
-		    echo auto | tee "$CPU_DIR/power/control"
-	    else
-		    echo on | tee "$CPU_DIR/power/control"
-	    fi
-	    
-	    if [[ $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-	    	echo "enabled" | tee "$CPU_DIR/power/async"
-	    else
-	    	echo "disabled" | tee "$CPU_DIR/power/async" #Specially for gaming, it has to be disabled, else it gives rendering issues, specially with frame generation
-	    fi
-
-	    echo "$CPU_GOVERNOR" | tee "$CPU_DIR/cpufreq/scaling_governor"
-	    echo "$CPU_ENERGY_PERFORMANCE_PREFERENCE" | tee "$CPU_DIR/cpufreq/energy_performance_preference"
-	
+		cpu_performance_optimizations_cpu_threads $CPU_DIR $CPU_GOVERNOR $CPU_ENERGY_PERFORMANCE_PREFERENCE &
 	done
-	
+	wait
 }
 
-cpu_frequency_optimizations(){
+cpu_frequency_optimizations_logic()(
+	CPU_CLASSIFICATION="$1"
+
     #Slightly reduces max freq to lower temperatures, to compensate, min freq in increased
 
 	#BASE VALUES
@@ -265,16 +268,16 @@ cpu_frequency_optimizations(){
 
 	if [[ $CPU_MULTITHREADING_ACTIVE == "false" ]]; then
 
-		if [[ $CPU_CLASS == "verylow" ]]; then
+		if [[ $CPU_CLASSIFICATION == "verylow" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=15
 			CPU_MAX_PERF_PERCENTAGE=85
-		elif [[ $CPU_CLASS == "low" ]]; then
+		elif [[ $CPU_CLASSIFICATION == "low" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=20
 			CPU_MAX_PERF_PERCENTAGE=90
-		elif [[ $CPU_CLASS == "mid" ]]; then
+		elif [[ $CPU_CLASSIFICATION == "mid" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=25
 			CPU_MAX_PERF_PERCENTAGE=95
-		elif [[ $CPU_CLASS == "high" ]]; then
+		elif [[ $CPU_CLASSIFICATION == "high" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=30
 			CPU_MAX_PERF_PERCENTAGE=98
 		fi
@@ -293,16 +296,16 @@ cpu_frequency_optimizations(){
 
 	else
 
-		if [[ $CPU_CLASS == "verylow" ]]; then
+		if [[ $CPU_CLASSIFICATION == "verylow" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=10
 			CPU_MAX_PERF_PERCENTAGE=80
-		elif [[ $CPU_CLASS == "low" ]]; then
+		elif [[ $CPU_CLASSIFICATION == "low" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=15
 			CPU_MAX_PERF_PERCENTAGE=85
-		elif [[ $CPU_CLASS == "mid" ]]; then
+		elif [[ $CPU_CLASSIFICATION == "mid" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=20
 			CPU_MAX_PERF_PERCENTAGE=90
-		elif [[ $CPU_CLASS == "high" ]]; then
+		elif [[ $CPU_CLASSIFICATION == "high" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=25
 			CPU_MAX_PERF_PERCENTAGE=95
 		fi
@@ -324,12 +327,24 @@ cpu_frequency_optimizations(){
 	CPU_MIN_PERF=$(( CPU_MAX_FREQ * CPU_MIN_PERF_PERCENTAGE / 100 ))
 	CPU_MAX_PERF=$(( CPU_MAX_FREQ * CPU_MAX_PERF_PERCENTAGE / 100 ))
 
-    for ((i=0; i<CPU_THREADS; i++)); do
-		CPU_DIR="$CPU_PATH/cpu$i"
-    	echo $CPU_MAX_PERF | tee $CPU_DIR/cpufreq/scaling_max_freq
-    	echo $CPU_MIN_PERF | tee $CPU_DIR/cpufreq/scaling_min_freq
-    done
+	echo $CPU_MIN_PERF | tee $CPU_THREAD_DIR/cpufreq/scaling_min_freq
+	echo $CPU_MAX_PERF | tee $CPU_THREAD_DIR/cpufreq/scaling_max_freq
 
+)
+
+cpu_frequency_optimizations(){
+	for ((i=0; i<CPU_THREADS; i++)); do
+		CPU_THREAD="cpu$i"
+		CPU_THREAD_DIR="$CPU_PATH/$CPU_THREAD"
+		CPU_THREAD_SAVED_DATA_DIR=$SAVED_CPU_THREAD_DATA_FOLDER/$CPU_THREAD/$SAVED_CPU_THREAD_DATA_FILE_NAME
+		if [ -e "$CPU_THREAD_SAVED_DATA_DIR" ]; then
+			source $CPU_THREAD_SAVED_DATA_DIR
+			cpu_frequency_optimizations_logic $CPU_THREAD_CLASS &
+		else
+			cpu_frequency_optimizations_logic $CPU_CLASS &
+		fi
+    done
+	wait
 }
 
 if [[ "$@" == "cpu_scheduler_optimizations" ]]; then

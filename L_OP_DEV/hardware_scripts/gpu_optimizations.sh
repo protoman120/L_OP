@@ -248,17 +248,7 @@ gpu_auto_power_tuner() {
     fi
 
     if [[ "$GPU_CLASS" == "arc" ]]; then
-        for POWER_CAP in "$GPU_PCI_PATH"/hwmon/hwmon*/power1_cap; do
-
-            if (( GPU_POWER_CAP_W > 200 )); then
-                GPU_NEW_CAP=$(( GPU_POWER_CAP * 85 / 100 ))
-            elif (( GPU_POWER_CAP_W > 100 )); then
-                GPU_NEW_CAP=$(( GPU_POWER_CAP * 90 / 100 ))
-            else
-                GPU_NEW_CAP=$(( GPU_POWER_CAP * 95 / 100 ))
-            fi
-            echo "$GPU_NEW_CAP" | tee "$POWER_CAP"
-        done
+        echo ""
     fi
 
     if [[ "$GPU_CLASS" == "intel" ]]; then
@@ -272,12 +262,10 @@ optimize_gpu()(
     if [[ " ${BASIC_GPU_COOLING_PROFILES[*]} " == *" $OPTIMIZATION_PROFILE "* ]]; then
         gpu_performance_optimizations &
         gpu_auto_power_tuner &
-        wait
     elif [[ "$GPU_COOLING_OPTIMIZATION" == "enabled" ]]; then
         gpu_power_optimizations &
         gpu_performance_optimizations &
         gpu_auto_power_tuner &
-        wait
     fi
 
 )
