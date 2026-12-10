@@ -171,11 +171,7 @@ cpu_thread_classification(){
     
     if [ -e "$CPU_TMPFS_DATA_DIR" ]; then
         CPU_THREAD_TMPFS_CLASS_DIR="$CPU_TMPFS_DATA_DIR/$CPU_THREAD_CLASS"
-        if [ -e "$CPU_THREAD_TMPFS_CLASS_DIR" ]; then
-            echo ""
-        else
-            mkdir -p "$CPU_THREAD_TMPFS_CLASS_DIR"
-        fi
+        mkdir -p "$CPU_THREAD_TMPFS_CLASS_DIR"
         CPU_THREAD_TMPFS_CLASS_FILE_DIR=$CPU_THREAD_TMPFS_CLASS_DIR/$CPU_THREAD
         cpu_thread_save_data $CPU_THREAD_TMPFS_CLASS_FILE_DIR
     fi
@@ -214,13 +210,16 @@ scan_cpu_threads(){
     wait
 }
 
-create_cpu_tmpfs_data_folder(){
+create_cpu_data_folders(){
+
+    mkdir -p "$SAVED_CPU_DATA_FOLDER"
     TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
     if [ -e "$SCRIPT_TMPFS_DATA" ]; then
         CPU_TMPFS_DATA_DIR="$SAVED_CPU_TMPFS_DATA_FOLDER"
         mkdir -p "$CPU_TMPFS_DATA_DIR"
         mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$CPU_TMPFS_DATA_DIR"
     fi
+
 }
 
 cpu_classification_with_threads(){
@@ -285,7 +284,7 @@ cpu_complete_scan(){
 }
 
 new_cpu_analysis(){
-    create_cpu_tmpfs_data_folder
+    create_cpu_data_folders
     if [[ $SYSTEM_VM == "true" ]]; then
         cpu_complete_scan
     else
