@@ -200,7 +200,6 @@ cpu_thread_analysis()(
 )
 
 scan_cpu_threads(){
-    CPU_THREADS=$(nproc)
     for ((i=0; i<CPU_THREADS; i++)); do
         CPU_THREAD="cpu$i"
         CPU_THREAD_DIR="$CPU_PATH/$CPU_THREAD"
@@ -255,11 +254,29 @@ cpu_classification_with_threads(){
         if (( CPU_THREAD_COUNT_VERYLOW_CLASS != 0 )) && (( CPU_THREAD_COUNT_VERYLOW_CLASS >= CPU_THREAD_COUNT_LOW_CLASS )) && (( CPU_THREAD_COUNT_VERYLOW_CLASS >= CPU_THREAD_COUNT_MID_CLASS )) && (( CPU_THREAD_COUNT_VERYLOW_CLASS >= CPU_THREAD_COUNT_HIGH_CLASS )); then
             CPU_CLASS="verylow"
         elif (( CPU_THREAD_COUNT_LOW_CLASS != 0 )) && (( CPU_THREAD_COUNT_LOW_CLASS >= CPU_THREAD_COUNT_VERYLOW_CLASS )) && (( CPU_THREAD_COUNT_LOW_CLASS >= CPU_THREAD_COUNT_MID_CLASS )) && (( CPU_THREAD_COUNT_LOW_CLASS >= CPU_THREAD_COUNT_HIGH_CLASS )); then
-            CPU_CLASS="low"
+            if (( CPU_CORES <= 2 )); then
+                CPU_CLASS="verylow"
+            else
+                CPU_CLASS="low"
+            fi
         elif (( CPU_THREAD_COUNT_MID_CLASS != 0 )) && (( CPU_THREAD_COUNT_MID_CLASS >= CPU_THREAD_COUNT_VERYLOW_CLASS )) && (( CPU_THREAD_COUNT_MID_CLASS >= CPU_THREAD_COUNT_LOW_CLASS )) && (( CPU_THREAD_COUNT_MID_CLASS >= CPU_THREAD_COUNT_HIGH_CLASS )); then
-            CPU_CLASS="mid"
+            if (( CPU_CORES <= 2 )); then
+                CPU_CLASS="verylow"
+            elif (( CPU_CORES <= 4 )); then
+                CPU_CLASS="low"
+            else
+                CPU_CLASS="mid"
+            fi
         elif (( CPU_THREAD_COUNT_HIGH_CLASS != 0 )) && (( CPU_THREAD_COUNT_HIGH_CLASS >= CPU_THREAD_COUNT_VERYLOW_CLASS )) && (( CPU_THREAD_COUNT_HIGH_CLASS >= CPU_THREAD_COUNT_LOW_CLASS )) && (( CPU_THREAD_COUNT_HIGH_CLASS >= CPU_THREAD_COUNT_MID_CLASS )); then
-            CPU_CLASS="high"
+            if (( CPU_CORES <= 2 )); then
+                CPU_CLASS="verylow"
+            elif (( CPU_CORES <= 4 )); then
+                CPU_CLASS="low"
+            elif (( CPU_CORES <= 6 )); then
+                CPU_CLASS="mid"
+            else
+                CPU_CLASS="high"
+            fi
         else
             CPU_CLASS="ERROR"
         fi
@@ -288,9 +305,9 @@ new_cpu_analysis(){
     if [[ $SYSTEM_VM == "true" ]]; then
         cpu_complete_scan
     else
+        cpu_essential_scan
         scan_cpu_threads
         cpu_classification_with_threads
-        cpu_essential_scan
         cpu_full_scan
         cpu_save_data
     fi
