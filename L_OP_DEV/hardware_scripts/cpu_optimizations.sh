@@ -20,6 +20,53 @@ BASIC_CPU_COOLING_PROFILES=(
 	"cpu_cooling+zram_basic"
 )
 
+create_cpu_data_folders(){
+    TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
+
+	if [ -e "$SAVED_CPU_TMPFS_DATA_FOLDER" ]; then
+		mkdir -p "$SAVED_CPU_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER"
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SAVED_CPU_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER"
+
+		mkdir -p "$CPU_TMPFS_CURRENT_VALUES_DATA_FOLDER"
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$CPU_TMPFS_CURRENT_VALUES_DATA_FOLDER"
+	fi
+
+}
+
+store_tmpfs_cpu_value()(
+	VALUE_DIR="$1"
+
+	VALUE=$(cat $VALUE_DIR)
+	VALUE_NAME="$(basename "$VALUE_DIR")"
+	TMPFS_TARGET_DIR="$SAVED_CPU_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER/$VALUE_NAME"
+	
+	cat > "$TMPFS_TARGET_DIR" <<EOF
+$VALUE_NAME=$(printf '%q' "$VALUE")
+EOF
+)
+
+store_tmpfs_cpu_thread_value()(
+	CPU_THREAD="$1"
+	VALUE_DIR="$2"
+
+	VALUE=$(cat $VALUE_DIR)
+	VALUE_NAME="$(basename "$VALUE_DIR")"
+	TMPFS_THREAD_TARGET_DIR="$SAVED_CPU_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER/$CPU_THREAD"
+	TMPFS_TARGET_DIR="$TMPFS_THREAD_TARGET_DIR/$VALUE_NAME"
+
+	if [ -e "$TMPFS_THREAD_TARGET_DIR" ]; then
+		echo ""
+	else
+		mkdir -p "$TMPFS_THREAD_TARGET_DIR"
+	fi
+	
+	if [ -e "$TMPFS_THREAD_TARGET_DIR" ]; then
+		cat > "$TMPFS_TARGET_DIR" <<EOF
+$VALUE_NAME=$(printf '%q' "$VALUE")
+EOF
+	fi
+)
+
 cpu_multithreading_optimizations(){
 
 	if [[ $CPU_MULTITHREADING_SETTING == "enabled" && $CPU_MULTITHREADING_ACTIVE == "false" ]]; then
@@ -41,6 +88,7 @@ cpu_multithreading_optimizations(){
 		fi
 	fi
 
+	store_tmpfs_cpu_value /sys/devices/system/cpu/smt/control
 }
 
 intel_cpu_auto_power_tuner(){
@@ -211,13 +259,20 @@ cpu_scheduler_optimizations(){
 		fi
 
 	fi
+
+	store_tmpfs_cpu_value /sys/kernel/debug/sched/base_slice_ns &
+	store_tmpfs_cpu_value /sys/kernel/debug/sched/migration_cost_ns &
+	store_tmpfs_cpu_value /proc/sys/kernel/sched_numa_migrate &
+	store_tmpfs_cpu_value /sys/kernel/debug/sched/nr_migrate &
+	wait
 }
 
 cpu_performance_optimizations_cpu_threads()(
 	
-	CPU_DIR="$1"
-	CPU_GOVERNOR="$2"
-	CPU_ENERGY_PERFORMANCE_PREFERENCE="$3"
+	CPU_THREAD="$1"
+	CPU_DIR="$2"
+	CPU_GOVERNOR="$3"
+	CPU_ENERGY_PERFORMANCE_PREFERENCE="$4"
 
 	if [[ $CPU_CLASS == "verylow" ]]; then
 		echo auto | tee "$CPU_DIR/power/control"
@@ -234,6 +289,10 @@ cpu_performance_optimizations_cpu_threads()(
 	echo "$CPU_GOVERNOR" | tee "$CPU_DIR/cpufreq/scaling_governor"
 	echo "$CPU_ENERGY_PERFORMANCE_PREFERENCE" | tee "$CPU_DIR/cpufreq/energy_performance_preference"
 
+	store_tmpfs_cpu_thread_value $CPU_THREAD $CPU_DIR/cpufreq/scaling_governor &
+	store_tmpfs_cpu_thread_value $CPU_THREAD $CPU_DIR/cpufreq/energy_performance_preference &
+	wait
+
 )
 
 cpu_performance_optimizations(){
@@ -248,14 +307,17 @@ cpu_performance_optimizations(){
 	CPU_ENERGY_PERFORMANCE_PREFERENCE="performance"
 
 	for ((i=0; i<CPU_THREADS; i++)); do
-	    CPU_DIR="$CPU_PATH/cpu$i"
-		cpu_performance_optimizations_cpu_threads $CPU_DIR $CPU_GOVERNOR $CPU_ENERGY_PERFORMANCE_PREFERENCE &
+		CPU_THREAD="cpu$i"
+	    CPU_DIR="$CPU_PATH/$CPU_THREAD"
+		cpu_performance_optimizations_cpu_threads $CPU_THREAD $CPU_DIR $CPU_GOVERNOR $CPU_ENERGY_PERFORMANCE_PREFERENCE &
 	done
 	wait
+	
 }
 
 cpu_frequency_optimizations_logic()(
-	CPU_CLASSIFICATION="$1"
+	CPU_THREAD="$1"
+	CPU_CLASSIFICATION="$2"
 
     #Slightly reduces max freq to lower temperatures, to compensate, min freq in increased
 
@@ -330,6 +392,10 @@ cpu_frequency_optimizations_logic()(
 	echo $CPU_MIN_PERF | tee $CPU_THREAD_DIR/cpufreq/scaling_min_freq
 	echo $CPU_MAX_PERF | tee $CPU_THREAD_DIR/cpufreq/scaling_max_freq
 
+	store_tmpfs_cpu_thread_value $CPU_THREAD $CPU_THREAD_DIR/cpufreq/scaling_min_freq &
+	store_tmpfs_cpu_thread_value $CPU_THREAD $CPU_THREAD_DIR/cpufreq/scaling_max_freq &
+	wait
+	
 )
 
 cpu_frequency_optimizations(){
@@ -339,7 +405,8 @@ cpu_frequency_optimizations(){
 		CPU_THREAD_SAVED_DATA_DIR=$SAVED_CPU_THREAD_DATA_FOLDER/$CPU_THREAD/$SAVED_CPU_THREAD_DATA_FILE_NAME
 		if [ -e "$CPU_THREAD_SAVED_DATA_DIR" ]; then
 			source $CPU_THREAD_SAVED_DATA_DIR
-			cpu_frequency_optimizations_logic $CPU_THREAD_CLASS &
+			cpu_frequency_optimizations_logic $CPU_THREAD $CPU_THREAD_CLASS &
+
 		else
 			cpu_frequency_optimizations_logic $CPU_CLASS &
 		fi
@@ -356,6 +423,7 @@ elif [[ "$@" == "intel_cpu_auto_power_tuner" ]]; then
 elif [[ "$@" == "cpu_frequency_optimizations" ]]; then
     cpu_frequency_optimizations
 else
+	create_cpu_data_folders
 	cpu_multithreading_optimizations
 	if [[ " ${BASIC_CPU_COOLING_PROFILES[*]} " == *" $OPTIMIZATION_PROFILE "* ]]; then
 		cpu_frequency_optimizations &

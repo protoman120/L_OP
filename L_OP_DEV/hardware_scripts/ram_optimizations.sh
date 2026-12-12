@@ -21,6 +21,34 @@ BASIC_ZRAM_RAM_PROFILES=(
 	"gpu_cooling+zram_basic"
 )
 
+create_ram_data_folders(){
+    TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
+    if [ -e "$SCRIPT_TMPFS_DATA" ]; then
+        mkdir -p "$SAVED_RAM_TMPFS_DATA_FOLDER"
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SAVED_RAM_TMPFS_DATA_FOLDER"
+    fi
+
+	if [ -e "$SAVED_RAM_TMPFS_DATA_FOLDER" ]; then
+		mkdir -p "$SAVED_RAM_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER"
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SAVED_RAM_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER"
+
+		mkdir -p "$RAM_TMPFS_CURRENT_VALUES_DATA_FOLDER"
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$RAM_TMPFS_CURRENT_VALUES_DATA_FOLDER"
+	fi
+}
+
+store_tmpfs_ram_value()(
+	VALUE_DIR="$1"
+
+	VALUE=$(cat $VALUE_DIR)
+	VALUE_NAME="$(basename "$VALUE_DIR")"
+	TMPFS_TARGET_DIR="$SAVED_RAM_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER/$VALUE_NAME"
+	
+	cat > "$TMPFS_TARGET_DIR" <<EOF
+$VALUE_NAME=$(printf '%q' "$VALUE")
+EOF
+)
+
 ram_swappiness(){
 	if [[ "$RAM_OPTIMIZATION_GOAL" == "latency" ]]; then
 		if [[ $RAM_CLASS == "verylow" ]]; then
@@ -527,6 +555,10 @@ ram_swappiness(){
 			fi
 		fi
 	fi
+
+	store_tmpfs_ram_value /proc/sys/vm/swappiness &
+	store_tmpfs_ram_value /proc/sys/vm/vfs_cache_pressure &
+	wait
 }
 
 ram_deduplication(){
@@ -577,7 +609,12 @@ ram_deduplication(){
 		else
 			echo "ERROR WITH MEMORY DEDUPLICATION: ERROR DETECTING CPU_CLASS, SKIPPING"
 		fi
-	fi	
+	fi
+
+	store_tmpfs_ram_value /sys/kernel/mm/ksm/pages_to_scan &
+	store_tmpfs_ram_value /sys/kernel/mm/ksm/sleep_millisecs &
+	store_tmpfs_ram_value /sys/kernel/mm/ksm/max_page_sharing &
+	wait
 }
 
 ram_vm_optimizations(){
@@ -1196,6 +1233,25 @@ ram_vm_optimizations(){
 			echo 0 |  tee /proc/sys/vm/zone_reclaim_mode
 		fi
 	fi
+
+	store_tmpfs_ram_value /proc/sys/vm/stat_interval &
+	store_tmpfs_ram_value /proc/sys/vm/overcommit_ratio &
+	store_tmpfs_ram_value /proc/sys/vm/dirty_background_bytes &
+	store_tmpfs_ram_value /proc/sys/vm/dirty_bytes &
+	store_tmpfs_ram_value /proc/sys/vm/dirty_expire_centisecs &
+	store_tmpfs_ram_value /proc/sys/vm/dirty_writeback_centisecs &
+	store_tmpfs_ram_value /proc/sys/vm/laptop_mode &
+	store_tmpfs_ram_value /proc/sys/vm/compaction_proactiveness &
+	store_tmpfs_ram_value /proc/sys/vm/page_lock_unfairness &
+	store_tmpfs_ram_value /proc/sys/vm/page-cluster &
+	store_tmpfs_ram_value /proc/sys/vm/watermark_scale_factor &
+	store_tmpfs_ram_value /proc/sys/vm/watermark_boost_factor &
+	store_tmpfs_ram_value /proc/sys/vm/min_free_kbytes &
+	store_tmpfs_ram_value /proc/sys/vm/max_map_count &
+	store_tmpfs_ram_value /proc/sys/vm/min_free_kbytes &
+	store_tmpfs_ram_value /proc/sys/vm/zone_reclaim_mode &
+	store_tmpfs_ram_value /proc/sys/vm/overcommit_memory &
+	wait
 	
 }
 
@@ -1286,6 +1342,10 @@ ram_zram_configuration(){
 	echo "${ZRAM_AMOUNT}G" | tee $SYSTEM_ZRAM_BLOCK_DEVICE_DIR/disksize
 	mkswap $SYSTEM_ZRAM_DEVICE_DIR
 	swapon -p ${ZRAM_PRIORITY} $SYSTEM_ZRAM_DEVICE_DIR
+
+	store_tmpfs_ram_value $SYSTEM_ZRAM_BLOCK_DEVICE_DIR/comp_algorithm &
+	store_tmpfs_ram_value $SYSTEM_ZRAM_BLOCK_DEVICE_DIR/disksize &
+	wait
 
 }
 
@@ -1410,6 +1470,13 @@ ram_zswap_configuration(){
 	echo ${ZSWAP_MAX_POOL_PERCENT} | tee /sys/module/zswap/parameters/max_pool_percent
 	echo ${ZSWAP_ACCEPT_THRESHOLD_PERCENT} | tee /sys/module/zswap/parameters/accept_threshold_percent
 
+	store_tmpfs_ram_value /sys/module/zswap/parameters/enabled &
+	store_tmpfs_ram_value /sys/module/zswap/parameters/shrinker_enabled &
+	store_tmpfs_ram_value /sys/module/zswap/parameters/compressor &
+	store_tmpfs_ram_value /sys/module/zswap/parameters/max_pool_percent &
+	store_tmpfs_ram_value /sys/module/zswap/parameters/accept_threshold_percent &
+	wait
+
 }
 
 ram_disable_swapfiles(){
@@ -1424,6 +1491,7 @@ ram_disable_swapfiles(){
 
 ZSWAP_ACTIVE="false"
 ZRAM_ACTIVE="false"
+create_ram_data_folders
 
 if [[ $SYSTEM_SWAP_PARTITION_DETECTED == "true" && $OPTIMIZATION_PROFILE_USECASE == "server" && $OPTIMIZATION_PROFILE != "zram_basic" ]]; then
 	ZSWAP_ACTIVE="true"
