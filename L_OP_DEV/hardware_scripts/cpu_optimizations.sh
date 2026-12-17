@@ -332,16 +332,16 @@ cpu_frequency_optimizations_logic()(
 
 		if [[ $CPU_CLASSIFICATION == "verylow" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=15
-			CPU_MAX_PERF_PERCENTAGE=85
+			CPU_MAX_PERF_PERCENTAGE=80
 		elif [[ $CPU_CLASSIFICATION == "low" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=20
-			CPU_MAX_PERF_PERCENTAGE=90
+			CPU_MAX_PERF_PERCENTAGE=85
 		elif [[ $CPU_CLASSIFICATION == "mid" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=25
-			CPU_MAX_PERF_PERCENTAGE=95
+			CPU_MAX_PERF_PERCENTAGE=90
 		elif [[ $CPU_CLASSIFICATION == "high" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=30
-			CPU_MAX_PERF_PERCENTAGE=98
+			CPU_MAX_PERF_PERCENTAGE=95
 		fi
 
 		if [[ $EXTREME_CPU_COOLING == "enabled" || $ADDITIONAL_CPU_COOLING == "enabled" ]]; then
@@ -360,16 +360,16 @@ cpu_frequency_optimizations_logic()(
 
 		if [[ $CPU_CLASSIFICATION == "verylow" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=10
-			CPU_MAX_PERF_PERCENTAGE=80
+			CPU_MAX_PERF_PERCENTAGE=75
 		elif [[ $CPU_CLASSIFICATION == "low" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=15
-			CPU_MAX_PERF_PERCENTAGE=85
+			CPU_MAX_PERF_PERCENTAGE=80
 		elif [[ $CPU_CLASSIFICATION == "mid" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=20
-			CPU_MAX_PERF_PERCENTAGE=90
+			CPU_MAX_PERF_PERCENTAGE=85
 		elif [[ $CPU_CLASSIFICATION == "high" ]]; then
 			CPU_MIN_PERF_PERCENTAGE=25
-			CPU_MAX_PERF_PERCENTAGE=95
+			CPU_MAX_PERF_PERCENTAGE=90
 		fi
 
 		if [[ $EXTREME_CPU_COOLING == "enabled" || $ADDITIONAL_CPU_COOLING == "enabled" ]]; then
@@ -405,6 +405,19 @@ cpu_frequency_optimizations(){
 		CPU_THREAD_SAVED_DATA_DIR=$SAVED_CPU_THREAD_DATA_FOLDER/$CPU_THREAD/$SAVED_CPU_THREAD_DATA_FILE_NAME
 		if [ -e "$CPU_THREAD_SAVED_DATA_DIR" ]; then
 			source $CPU_THREAD_SAVED_DATA_DIR
+
+			if [[ $CPU_CLASS == "verylow" && $CPU_THREAD_CLASS != "verylow" ]]; then
+				CPU_THREAD_CLASS="verylow"
+			elif [[ $CPU_CLASS == "low" ]]; then
+				if [[ $CPU_THREAD_CLASS == "high" || $CPU_THREAD_CLASS == "mid" ]]; then
+					CPU_THREAD_CLASS="low"
+				fi
+			elif [[ $CPU_CLASS == "mid" ]]; then
+				if [[ $CPU_THREAD_CLASS == "high" ]]; then
+					CPU_THREAD_CLASS="mid"
+				fi
+			fi
+
 			cpu_frequency_optimizations_logic $CPU_THREAD $CPU_THREAD_CLASS &
 
 		else

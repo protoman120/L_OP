@@ -44,32 +44,64 @@ script_create_user_systemd_service(){
 	RemainAfterExit=true
 
 	[Install]
-	WantedBy=default.target
+	WantedBy=multi-user.target
+EOF
+#EOF MUST BE PLACED ON THE SIDE
+}
+
+script_create_active_systemd_service(){
+	tee $SCRIPT_L_OP_ACTIVE_SERVICE > /dev/null <<EOF
+	[Unit]
+	Description=Applies active L_OP Optimizations 
+	After=$(basename $SCRIPT_L_OP_SERVICE)
+	Wants=$(basename $SCRIPT_L_OP_SERVICE)
+	StartLimitIntervalSec=0
+	RestartSec=1
+
+	[Service]
+	Type=simple
+	WorkingDirectory=$L_OP_DIR
+	ExecStart=$L_OP_DIR/$SCRIPT_NAME_BASE.sh apply_active_optimizations
+	Restart=always
+
+	[Install]
+	WantedBy=multi-user.target
 EOF
 #EOF MUST BE PLACED ON THE SIDE
 }
 
 
 script_enable_systemd_service(){
-	 systemctl daemon-reload
  	 systemctl enable "$SCRIPT_SERVICE_NAME"
 }
 
 script_enable_user_systemd_service(){
-	 systemctl daemon-reload
  	 systemctl enable "$SCRIPT_SERVICE_NAME_USER"
+}
+
+script_enable_active_systemd_service(){
+ 	 systemctl enable "$SCRIPT_SERVICE_NAME_ACTIVE"
 }
 
 script_setup_systemd_service(){
 	script_create_systemd_service
+	systemctl daemon-reload
 	script_enable_systemd_service
 }
 
 script_setup_user_systemd_service(){
 	script_create_user_systemd_service
+	systemctl daemon-reload
 	script_enable_user_systemd_service
+}
+
+script_setup_active_systemd_service(){
+	script_create_active_systemd_service
+	systemctl daemon-reload
+	script_enable_active_systemd_service
 }
 
 script_setup_systemd_service &
 script_setup_user_systemd_service &
+script_setup_active_systemd_service &
 wait

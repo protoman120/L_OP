@@ -47,98 +47,51 @@ script_clear_screen(){
     fi
 }
 
-hardware_cpu_analysis(){
-    echo "$SCRIPT_NAME: CPU ANALYSIS START"
-    $CPU_ANALYSIS
-    echo "$SCRIPT_NAME: CPU ANALYSIS FINISH"
-}
+run_script(){
+    SCRIPT_DIR="$1"
+    SCRIPT_NAME=$(basename $SCRIPT_DIR)
 
-hardware_gpu_analysis(){
-    echo "$SCRIPT_NAME: GPU ANALYSIS START"
-	$GPU_ANALYSIS
-    echo "$SCRIPT_NAME: GPU ANALYSIS FINISH"
-}
-
-hardware_ram_analysis(){
-    echo "$SCRIPT_NAME: RAM ANALYSIS START"
-	$RAM_ANALYSIS
-    echo "$SCRIPT_NAME: RAM ANALYSIS FINISH"
-}
-
-hardware_storage_analysis(){
-    echo "$SCRIPT_NAME: STORAGE ANALYSIS START"
-	$STORAGE_ANALYSIS
-    echo "$SCRIPT_NAME: STORAGE ANALYSIS FINISH"
+    echo "$SCRIPT_NAME started"
+    $SCRIPT_DIR
+    echo "$SCRIPT_NAME finished"
 }
 
 script_system_hardware_analysis(){
-    hardware_cpu_analysis
+    run_script $CPU_ANALYSIS
     #gpu_analysis requires cpu_analysis to be completed first
-    hardware_gpu_analysis &
-    hardware_ram_analysis &
-    hardware_storage_analysis &
+    run_script $GPU_ANALYSIS &
+    run_script $RAM_ANALYSIS &
+    run_script $STORAGE_ANALYSIS &
     wait
 }
 
-software_os_analysis(){
-    echo "$SCRIPT_NAME: OS ANALYSIS START"
-    $OS_ANALYSIS
-    echo "$SCRIPT_NAME: OS ANALYSIS FINISH"
-}
-
 script_system_software_analysis(){
-    software_os_analysis &
+    run_script $OS_ANALYSIS &
     wait
 }
 
 script_system_user_software_analysis(){
-    echo "$SCRIPT_MENU_TITLE_BARS"
-    echo "$SCRIPT_NAME: DE ANALYSIS"
-    echo "$SCRIPT_MENU_TITLE_BARS"
-    $DE_ANALYSIS
-}
-
-hardware_cpu_optimizations(){
-    echo "$SCRIPT_NAME: CPU OPTIMIZATIONS START"
-    $CPU_OPTIMIZATIONS
-    echo "$SCRIPT_NAME: CPU OPTIMIZATIONS FINISH"
-}
-
-hardware_gpu_optimizations(){
-    echo "$SCRIPT_NAME: GPU OPTIMIZATIONS START"
-	$GPU_OPTIMIZATIONS
-    echo "$SCRIPT_NAME: GPU OPTIMIZATIONS FINISH"
-}
-
-hardware_ram_optimizations(){
-    echo "$SCRIPT_NAME: RAM OPTIMIZATIONS START"
-	$RAM_OPTIMIZATIONS
-    echo "$SCRIPT_NAME: RAM OPTIMIZATIONS FINISH"
-}
-
-hardware_storage_optimizations(){
-    echo "$SCRIPT_NAME: STORAGE OPTIMIZATIONS START"
-	$STORAGE_OPTIMIZATIONS
-    $STORAGE_ANALYSIS
-    echo "$SCRIPT_NAME: STORAGE OPTIMIZATIONS FINISH"
+    run_script $DE_ANALYSIS &
+    wait
 }
 
 script_system_hardware_optimizations(){
 
     if [[ $OPTIMIZATION_CPU_ENABLED == "enabled" ]]; then
-        hardware_cpu_optimizations &
+        run_script $CPU_OPTIMIZATIONS &
     fi
 
     if [[ $OPTIMIZATION_GPU_ENABLED == "enabled" ]]; then
-        hardware_gpu_optimizations &
+        run_script $GPU_OPTIMIZATIONS &
     fi
     
     if [[ $OPTIMIZATION_RAM_ENABLED == "enabled" ]]; then
-        hardware_ram_optimizations &
+        run_script $RAM_OPTIMIZATIONS &
     fi
 
     if [[ $OPTIMIZATION_STORAGE_ENABLED == "enabled" ]]; then
-        hardware_storage_optimizations &
+        run_script $STORAGE_OPTIMIZATIONS &
+        run_script $STORAGE_ANALYSIS &
     fi
 
     wait
@@ -173,6 +126,29 @@ script_system_user_software_optimizations(){
     if [[ $OPTIMIZATION_DE_ENABLED == "enabled" ]]; then
         #$DE_OPTIMIZATIONS
         echo ""
+    fi
+
+}
+
+setup_active_optimizations(){
+
+    if [[ $OPTIMIZATION_PROFILE_USECASE == "gaming" ]]; then
+        TARGET_RAM_PRESSURE="mid"
+    elif [[ $OPTIMIZATION_PROFILE_USECASE == "desktop" || $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
+        TARGET_RAM_PRESSURE="high"
+    else
+        TARGET_RAM_PRESSURE="mid"
+    fi
+
+    if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" || $OPTIMIZATION_PROFILE_USECASE == "server" || $SYSTEM_PORTABLE_INSTALL == "true" ]]; then
+        ACTIVE_OPTIMIZATIONS="enabled"
+        ACTIVE_RAM_OPTIMIZATION_ENABLED="enabled"
+    elif [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
+        ACTIVE_OPTIMIZATIONS="enabled"
+        ACTIVE_RAM_OPTIMIZATION_ENABLED="enabled"
+    else
+        ACTIVE_OPTIMIZATIONS="disabled"
+        ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
     fi
 
 }
@@ -308,6 +284,11 @@ profile_save_optimization_goals() {
         EXTREME_CPU_COOLING=$(printf '%q' "$EXTREME_CPU_COOLING")
         EXTREME_GPU_COOLING=$(printf '%q' "$EXTREME_GPU_COOLING")
         COMPATIBILITY_MODE=$(printf '%q' "$COMPATIBILITY_MODE")
+
+        #ACTIVE_OPTIMIZATIONS:
+        ACTIVE_OPTIMIZATIONS=$(printf '%q' "$ACTIVE_OPTIMIZATIONS")
+        TARGET_RAM_PRESSURE=$(printf '%q' "$TARGET_RAM_PRESSURE")
+        ACTIVE_RAM_OPTIMIZATION_ENABLED=$(printf '%q' "$ACTIVE_RAM_OPTIMIZATION_ENABLED")
 EOF
 
 }
@@ -406,6 +387,9 @@ install_script(){
     EXTREME_CPU_COOLING="disabled"
     EXTREME_GPU_COOLING="disabled"
     COMPATIBILITY_MODE="disabled"
+    ACTIVE_OPTIMIZATIONS="disabled"
+    ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
+    TARGET_RAM_PRESSURE="mid"
 
 	#PROFILE SELECTION
 	profile_selection_ui
@@ -471,6 +455,8 @@ install_script(){
 
     source $SAVED_CPU_DATA
     source $SAVED_RAM_DATA
+
+    setup_active_optimizations
 
     #HARDWARE-BASED USER SETTINGS VARIABLES SETUP
     if [[ $CPU_MULTITHREADING_ACTIVE == "false" && $SYSTEM_PORTABLE_INSTALL == "false" ]]; then
@@ -683,10 +669,12 @@ script_profile_settings(){
     echo "This should only be used if you get wierd behaviour on your system after intallation. (Ex. CPU locked at min freq.)"
     echo "NOTE: Some optimizations might not be able to be applied this way."
     echo "$SCRIPT_MENU_TITLE_BARS"
+    echo "ACTIVE_OPTIMIZATIONS: $ACTIVE_OPTIMIZATIONS"
+    echo "$SCRIPT_MENU_TITLE_BARS"
     echo ""
     echo "Available options to toggle:"
     PS3='Choose an option: '
-    options=("SCAN_HARDWARE_ON_BOOT" "CPU_MULTITHREADING" "CPU_COOLING" "GPU_COOLING" "ADDITIONAL_CPU_COOLING" "EXTREME_CPU_COOLING" "ADDITIONAL_GPU_COOLING" "EXTREME_GPU_COOLING" "TMPFS_CACHING" "COMPATIBILITY_MODE" "Quit")
+    options=("SCAN_HARDWARE_ON_BOOT" "CPU_MULTITHREADING" "CPU_COOLING" "GPU_COOLING" "ADDITIONAL_CPU_COOLING" "EXTREME_CPU_COOLING" "ADDITIONAL_GPU_COOLING" "EXTREME_GPU_COOLING" "TMPFS_CACHING" "COMPATIBILITY_MODE" "ACTIVE_OPTIMIZATIONS" "Quit")
     select opt in "${options[@]}"
     do
         case $opt in
@@ -862,6 +850,15 @@ script_profile_settings(){
                 script_profile_settings
 				break
                 ;;
+            "ACTIVE_OPTIMIZATIONS")
+                if [[ $ACTIVE_OPTIMIZATIONS == "enabled" ]]; then
+                    ACTIVE_OPTIMIZATIONS="disabled"
+                else
+                    ACTIVE_OPTIMIZATIONS="enabled"
+                fi
+                script_profile_settings
+				break
+                ;;
             "Quit")
                 break
                 ;;
@@ -877,9 +874,19 @@ script_tmpfs_save_data_setup(){
     mkdir -p "$SCRIPT_SAVED_DATA"
 
     if [ -e "$SCRIPT_SAVED_DATA" ]; then
-            mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SCRIPT_SAVED_DATA"
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SCRIPT_SAVED_DATA"
     fi
 
+}
+
+script_tmpfs_system_dirs_setup(){
+    TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
+
+    mkdir -p "$SCRIPT_TMPFS_SYSTEM_DIRS"
+
+    if [ -e "$SCRIPT_TMPFS_SYSTEM_DIRS" ]; then
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SCRIPT_TMPFS_SYSTEM_DIRS"
+    fi
 }
 
 #MAIN LOGIC STARTS HERE:
@@ -891,6 +898,8 @@ if [[ "$@" == "apply_optimizations" ]]; then
     source ./utility_scripts/script_directories.sh
     source $SAVED_OPTIMIZATION_GOALS
     #############################################################################
+
+    script_tmpfs_system_dirs_setup
 
     if [[ $SYSTEM_PORTABLE_INSTALL == "true" ]]; then
         #SAVE DATA ON TMPFS TO REDUCE DISK WRITES
@@ -942,6 +951,40 @@ elif [[ "$@" == "apply_user_optimizations" ]]; then
     fi
     
     script_system_user_software_optimizations
+
+elif [[ "$@" == "apply_active_optimizations" ]]; then
+
+    ##################################################################
+    #IMPORTANT: SCRIPT DIRS SETUP
+    source ./utility_scripts/script_directories.sh
+    source $SAVED_OPTIMIZATION_GOALS
+    source $SAVED_CPU_DATA
+    ##################################################################
+    
+    if [[ $ACTIVE_OPTIMIZATIONS == "enabled" ]]; then
+
+        if [[ $ACTIVE_RAM_OPTIMIZATION_ENABLED == "enabled" ]]; then
+            run_script $ACTIVE_RAM_OPTIMIZATIONS &
+        fi
+        wait
+
+
+        if [[ $CPU_CLASS == "verylow" ]]; then
+            sleep 5
+        elif [[ $CPU_CLASS == "low" ]]; then
+            sleep 4
+        elif [[ $CPU_CLASS == "mid" ]]; then
+            sleep 3
+        elif [[ $CPU_CLASS == "high" ]]; then
+            sleep 2
+        else
+            sleep 1
+        fi
+
+    else
+        sleep 100000
+    fi
+    #+1 second from systemd service
 
 else
 

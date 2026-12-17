@@ -26,6 +26,16 @@ create_ram_data_folders(){
     if [ -e "$SCRIPT_TMPFS_DATA" ]; then
         mkdir -p "$SAVED_RAM_TMPFS_DATA_FOLDER"
         mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SAVED_RAM_TMPFS_DATA_FOLDER"
+
+		if [ -e "$SCRIPT_TMPFS_SYSTEM_DIRS" ]; then
+			echo ""
+		else
+			mkdir -p "$SCRIPT_TMPFS_SYSTEM_DIRS"
+		fi
+
+		if [ -e "$SCRIPT_TMPFS_SYSTEM_DIRS" ]; then
+			mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SCRIPT_TMPFS_SYSTEM_DIRS"
+		fi
     fi
 
 	if [ -e "$SAVED_RAM_TMPFS_DATA_FOLDER" ]; then
@@ -35,6 +45,7 @@ create_ram_data_folders(){
 		mkdir -p "$RAM_TMPFS_CURRENT_VALUES_DATA_FOLDER"
         mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$RAM_TMPFS_CURRENT_VALUES_DATA_FOLDER"
 	fi
+
 }
 
 store_tmpfs_ram_value()(
