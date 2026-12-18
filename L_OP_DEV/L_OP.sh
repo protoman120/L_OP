@@ -133,9 +133,33 @@ script_system_user_software_optimizations(){
 setup_active_optimizations(){
 
     if [[ $OPTIMIZATION_PROFILE_USECASE == "gaming" ]]; then
-        TARGET_RAM_PRESSURE="mid"
+        if [[ $RAM_CLASS == "high" || $RAM_CLASS == "veryhigh" ]]; then
+            if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
+                TARGET_RAM_PRESSURE="mid"
+            else
+                TARGET_RAM_PRESSURE="high"
+            fi
+        else
+            if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
+                TARGET_RAM_PRESSURE="low"
+            else
+                TARGET_RAM_PRESSURE="mid"
+            fi
+        fi
     elif [[ $OPTIMIZATION_PROFILE_USECASE == "desktop" || $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-        TARGET_RAM_PRESSURE="high"
+        if [[ $RAM_CLASS == "high" || $RAM_CLASS == "veryhigh" ]]; then
+            if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
+                TARGET_RAM_PRESSURE="high"
+            else
+                TARGET_RAM_PRESSURE="veryhigh"
+            fi
+        else
+            if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
+                TARGET_RAM_PRESSURE="mid"
+            else
+                TARGET_RAM_PRESSURE="high"
+            fi
+        fi
     else
         TARGET_RAM_PRESSURE="mid"
     fi
@@ -147,6 +171,11 @@ setup_active_optimizations(){
         ACTIVE_OPTIMIZATIONS="enabled"
         ACTIVE_RAM_OPTIMIZATION_ENABLED="enabled"
     else
+        ACTIVE_OPTIMIZATIONS="disabled"
+        ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
+    fi
+
+    if [[ $OPTIMIZATION_PROFILE == "zram_basic" ]]; then
         ACTIVE_OPTIMIZATIONS="disabled"
         ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
     fi
@@ -287,8 +316,9 @@ profile_save_optimization_goals() {
 
         #ACTIVE_OPTIMIZATIONS:
         ACTIVE_OPTIMIZATIONS=$(printf '%q' "$ACTIVE_OPTIMIZATIONS")
-        TARGET_RAM_PRESSURE=$(printf '%q' "$TARGET_RAM_PRESSURE")
+        ACTIVE_CPU_OPTIMIZATION_ENABLED=$(printf '%q' "$ACTIVE_CPU_OPTIMIZATION_ENABLED")
         ACTIVE_RAM_OPTIMIZATION_ENABLED=$(printf '%q' "$ACTIVE_RAM_OPTIMIZATION_ENABLED")
+        TARGET_RAM_PRESSURE=$(printf '%q' "$TARGET_RAM_PRESSURE")
 EOF
 
 }
@@ -388,6 +418,7 @@ install_script(){
     EXTREME_GPU_COOLING="disabled"
     COMPATIBILITY_MODE="disabled"
     ACTIVE_OPTIMIZATIONS="disabled"
+    ACTIVE_CPU_OPTIMIZATION_ENABLED="disabled"
     ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
     TARGET_RAM_PRESSURE="mid"
 
