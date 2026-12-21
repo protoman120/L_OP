@@ -15,6 +15,55 @@ source $SAVED_BOOTLOADER_DATA
 CURRENT_VALUE=-1
 OPTIMIZER_VALUE=-1
 
+detect_ram_pressure(){
+    
+    AVAILABLE_RAM_KB=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+    #echo "AVAILABLE_RAM_KB: $AVAILABLE_RAM_KB"
+    AVAILABLE_RAM_MB=$((AVAILABLE_RAM_KB / 1024))
+    #echo "AVAILABLE_RAM_MB: $AVAILABLE_RAM_MB"
+    AVAILABLE_RAM_GB=$((AVAILABLE_RAM_KB / 1024 / 1024))
+    #echo "AVAILABLE_RAM_GB: $AVAILABLE_RAM_GB"
+
+    TOTAL_RAM_KB=$RAM_KB
+    #echo "TOTAL_RAM_KB: $TOTAL_RAM_KB"
+
+    AVAILABLE_RAM_PERCENTAGE=$((AVAILABLE_RAM_KB * 100 / TOTAL_RAM_KB))
+    #echo "AVAILABLE_RAM_PERCENTAGE: $AVAILABLE_RAM_PERCENTAGE"
+
+    if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
+        if (( $AVAILABLE_RAM_PERCENTAGE <= 10 )); then
+            RAM_PRESSURE="critical"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 20 )); then
+            RAM_PRESSURE="veryhigh"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 40 )); then
+            RAM_PRESSURE="high"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 60 )); then
+            RAM_PRESSURE="mid"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 80 )); then
+            RAM_PRESSURE="low"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
+            RAM_PRESSURE="verylow"
+        fi
+    else
+        if (( $AVAILABLE_RAM_PERCENTAGE <= 5 )); then
+            RAM_PRESSURE="critical"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 15 )); then
+            RAM_PRESSURE="veryhigh"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 35 )); then
+            RAM_PRESSURE="high"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 65 )); then
+            RAM_PRESSURE="mid"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 85 )); then
+            RAM_PRESSURE="low"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
+            RAM_PRESSURE="verylow"
+        fi
+    fi
+
+    #echo "RAM_PRESSURE: $RAM_PRESSURE"
+
+}
+
 change_values(){
 
     VALUE_DIR="$1"
@@ -242,55 +291,6 @@ change_values(){
 
 }
 
-detect_ram_pressure(){
-    
-    AVAILABLE_RAM_KB=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
-    #echo "AVAILABLE_RAM_KB: $AVAILABLE_RAM_KB"
-    AVAILABLE_RAM_MB=$((AVAILABLE_RAM_KB / 1024))
-    #echo "AVAILABLE_RAM_MB: $AVAILABLE_RAM_MB"
-    AVAILABLE_RAM_GB=$((AVAILABLE_RAM_KB / 1024 / 1024))
-    #echo "AVAILABLE_RAM_GB: $AVAILABLE_RAM_GB"
-
-    TOTAL_RAM_KB=$RAM_KB
-    #echo "TOTAL_RAM_KB: $TOTAL_RAM_KB"
-
-    AVAILABLE_RAM_PERCENTAGE=$((AVAILABLE_RAM_KB * 100 / TOTAL_RAM_KB))
-    #echo "AVAILABLE_RAM_PERCENTAGE: $AVAILABLE_RAM_PERCENTAGE"
-
-    if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
-        if (( $AVAILABLE_RAM_PERCENTAGE <= 10 )); then
-            RAM_PRESSURE="critical"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 20 )); then
-            RAM_PRESSURE="veryhigh"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 40 )); then
-            RAM_PRESSURE="high"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 60 )); then
-            RAM_PRESSURE="mid"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 80 )); then
-            RAM_PRESSURE="low"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
-            RAM_PRESSURE="verylow"
-        fi
-    else
-        if (( $AVAILABLE_RAM_PERCENTAGE <= 5 )); then
-            RAM_PRESSURE="critical"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 15 )); then
-            RAM_PRESSURE="veryhigh"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 35 )); then
-            RAM_PRESSURE="high"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 65 )); then
-            RAM_PRESSURE="mid"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 85 )); then
-            RAM_PRESSURE="low"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
-            RAM_PRESSURE="verylow"
-        fi
-    fi
-
-    #echo "RAM_PRESSURE: $RAM_PRESSURE"
-
-}
-
 adjust_value()(
     #VALUE_DIR: Directory where the value is stored
     VALUE_DIR="$1"
@@ -368,10 +368,21 @@ adjust_value()(
 
 )
 
+cpu_based_base_value()(
+    BASE_VALUE="$1"
+
+    if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
+        BASE_VALUE=$(($BASE_VALUE * 2))
+    fi
+
+    echo $BASE_VALUE
+)
+
 #DEFAULT VALUES:
 RAM_PRESSURE="mid"
 
 detect_ram_pressure
-adjust_value "/proc/sys/vm/vfs_cache_pressure" 50 2 1
-adjust_value "/proc/sys/vm/swappiness" 10 1 1
+#adjust_value $VALUE_DIR $VALUE_BASE_MODIFIER $MAX_LIMIT_MULTIPLIER_MOD_VALUE $MIN_LIMIT_MULTIPLIER_MOD_VALUE
+adjust_value "/proc/sys/vm/vfs_cache_pressure" $(cpu_based_base_value 25) $(cpu_based_base_value 1) $(cpu_based_base_value 1) &
+adjust_value "/proc/sys/vm/swappiness" $(cpu_based_base_value 10) $(cpu_based_base_value 1) $(cpu_based_base_value 1) &
 wait
