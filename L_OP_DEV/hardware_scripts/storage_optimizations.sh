@@ -13,6 +13,34 @@ source $SAVED_DE_DATA
 source $SAVED_BOOTLOADER_DATA
 ##################################################################
 
+create_storage_data_folders(){
+    TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
+
+    if [ -e "$SCRIPT_TMPFS_DATA" ]; then
+        mkdir -p "$SAVED_STORAGE_TMPFS_DATA_FOLDER"
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SAVED_STORAGE_TMPFS_DATA_FOLDER"
+    fi
+}
+
+store_tmpfs_storage_devices(){
+    #This stores the array so it can be sourced if needed
+    
+    #IMPORTANT: VARIABLE USED HERE MUST BE PLACED WITHOUT '$'
+    #EXAMPLE (BAD): store_tmpfs_storage_devices $STORAGE_DEVICE_LIST "STORAGE_DEVICE_LIST"
+    #EXAMPLE (GOOD): store_tmpfs_storage_devices STORAGE_DEVICE_LIST "STORAGE_DEVICE_LIST"
+	local -n VALUE_LIST="$1"
+    
+    local TMPFS_TARGET_DIR="$2"
+
+    VALUE_NAME=$(basename $TMPFS_TARGET_DIR)
+
+    printf -v LIST_VALUES '%q ' "${VALUE_LIST[@]}"
+	
+	cat > "$TMPFS_TARGET_DIR" <<EOF
+$VALUE_NAME=($LIST_VALUES)
+EOF
+}
+
 :<<'COMMENT_BLOCK'
 STORAGE OPTIMIZATIONS:
 
@@ -1818,7 +1846,27 @@ optimize_storage_device()(
     done
 )
 
-for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); do
+apply_storage_optimizations(){
+    for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); do
+        STORAGE_DEVICE_LIST+=(
+            "$STORAGE_DEVICE"
+        )
+        optimize_storage_device $STORAGE_DEVICE &
+    done
+    wait
+}
+
+if [[ "$@" == "optimize_storage_device" ]]; then
+
+    STORAGE_DEVICE="$1"
     optimize_storage_device $STORAGE_DEVICE &
-done
-wait
+
+else
+    
+    STORAGE_DEVICE_LIST=()
+
+    create_storage_data_folders
+    apply_storage_optimizations
+    store_tmpfs_storage_devices STORAGE_DEVICE_LIST $STORAGE_TMPFS_DEVICE_LIST
+
+fi

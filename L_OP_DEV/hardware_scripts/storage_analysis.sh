@@ -5,14 +5,6 @@
 source ./utility_scripts/script_directories.sh
 ##################################################################
 
-STORAGE_ROOT_PARTITION_FOUND="false"
-STORAGE_SWAP_PARTITION_FOUND="false"
-
-if [ -e "$SAVED_STORAGE_DATA_FOLDER" ]; then
-    rm -d -r $SAVED_STORAGE_DATA_FOLDER
-    mkdir -p "$SAVED_STORAGE_DATA_FOLDER"
-fi
-
 analyze_storage_device_partition()(
 
     STORAGE_PARTITION="$1"
@@ -266,7 +258,24 @@ analyze_storage_device()(
     wait
 )
 
-for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); do
+if [[ "$@" == "storage_device_analysis" ]]; then
+
+    STORAGE_DEVICE="$1"
     analyze_storage_device $STORAGE_DEVICE &
-done
-wait
+
+else
+
+    STORAGE_ROOT_PARTITION_FOUND="false"
+    STORAGE_SWAP_PARTITION_FOUND="false"
+
+    if [ -e "$SAVED_STORAGE_DATA_FOLDER" ]; then
+        rm -d -r $SAVED_STORAGE_DATA_FOLDER
+        mkdir -p "$SAVED_STORAGE_DATA_FOLDER"
+    fi
+
+    for STORAGE_DEVICE in $(lsblk -d -n -o NAME,TYPE | awk '$2=="disk"{print $1}'); do
+        analyze_storage_device $STORAGE_DEVICE &
+    done
+    wait
+
+fi

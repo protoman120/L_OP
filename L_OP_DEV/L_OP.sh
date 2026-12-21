@@ -431,9 +431,7 @@ install_script(){
         return 0
     fi
 
-    if [ -e "$SCRIPT_SAVED_DATA" ]; then
-        echo ""
-    else
+    if [ ! -e "$SCRIPT_SAVED_DATA" ]; then
         mkdir -p "$SCRIPT_SAVED_DATA"
     fi
 
@@ -899,7 +897,6 @@ script_profile_settings(){
 }
 
 script_tmpfs_save_data_setup(){
-
     TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
 
     mkdir -p "$SCRIPT_SAVED_DATA"
@@ -907,16 +904,13 @@ script_tmpfs_save_data_setup(){
     if [ -e "$SCRIPT_SAVED_DATA" ]; then
         mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SCRIPT_SAVED_DATA"
     fi
-
 }
 
-script_tmpfs_system_dirs_setup(){
+script_tmpfs_storage_dir_setup(){
     TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
 
-    mkdir -p "$SCRIPT_TMPFS_SYSTEM_DIRS"
-
-    if [ -e "$SCRIPT_TMPFS_SYSTEM_DIRS" ]; then
-        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SCRIPT_TMPFS_SYSTEM_DIRS"
+    if [ -e "$SAVED_STORAGE_DATA_FOLDER" ]; then
+        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$SAVED_STORAGE_DATA_FOLDER"
     fi
 }
 
@@ -929,8 +923,6 @@ if [[ "$@" == "apply_optimizations" ]]; then
     source ./utility_scripts/script_directories.sh
     source $SAVED_OPTIMIZATION_GOALS
     #############################################################################
-
-    script_tmpfs_system_dirs_setup
 
     if [[ $SYSTEM_PORTABLE_INSTALL == "true" ]]; then
         #SAVE DATA ON TMPFS TO REDUCE DISK WRITES
@@ -954,6 +946,8 @@ if [[ "$@" == "apply_optimizations" ]]; then
                 #reboot
             fi
 	    fi
+    else
+        script_tmpfs_storage_dir_setup
     fi
 
     if [[ $COMPATIBILITY_MODE == "disabled" ]]; then
@@ -990,23 +984,20 @@ elif [[ "$@" == "apply_active_optimizations" ]]; then
     source ./utility_scripts/script_directories.sh
     source $SAVED_OPTIMIZATION_GOALS
     source $SAVED_CPU_DATA
+    source $SAVED_OS_DATA
     ##################################################################
     
     if [[ $ACTIVE_OPTIMIZATIONS == "enabled" ]]; then
 
         if [[ $ACTIVE_RAM_OPTIMIZATION_ENABLED == "enabled" ]]; then
             run_script $ACTIVE_RAM_OPTIMIZATIONS &
+            if [[ $SYSTEM_VM == "false" ]]; then
+                run_script $ACTIVE_STORAGE_OPTIMIZATIONS &
+            fi
+            wait
         fi
-        wait
 
-
-        if [[ $CPU_CLASS == "verylow" ]]; then
-            sleep 5
-        elif [[ $CPU_CLASS == "low" ]]; then
-            sleep 4
-        elif [[ $CPU_CLASS == "mid" ]]; then
-            sleep 3
-        elif [[ $CPU_CLASS == "high" ]]; then
+        if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
             sleep 2
         else
             sleep 1

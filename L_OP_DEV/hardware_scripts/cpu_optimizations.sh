@@ -54,9 +54,7 @@ store_tmpfs_cpu_thread_value()(
 	TMPFS_THREAD_TARGET_DIR="$SAVED_CPU_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER/$CPU_THREAD"
 	TMPFS_TARGET_DIR="$TMPFS_THREAD_TARGET_DIR/$VALUE_NAME"
 
-	if [ -e "$TMPFS_THREAD_TARGET_DIR" ]; then
-		echo ""
-	else
+	if [ ! -e "$TMPFS_THREAD_TARGET_DIR" ]; then
 		mkdir -p "$TMPFS_THREAD_TARGET_DIR"
 	fi
 	

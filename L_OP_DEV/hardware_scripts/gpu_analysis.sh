@@ -12,12 +12,9 @@ else
 fi
 ##################################################################
 
-if [[ -e $SAVED_GPU_DATA ]]; then
-    echo ""
-else
+if [[ ! -e $SAVED_GPU_DATA ]]; then
     mkdir -p $SAVED_GPU_DATA_FOLDER
 fi
-
 
 gpu_save_data(){
 
