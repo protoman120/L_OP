@@ -29,107 +29,6 @@ tmpfs_cache_dir()(
 
 )
 
-TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
-
-MAIN_TMPFS_CACHE_DIR="${SCRIPT_TMPFS_DATA}/TMPFS_CACHED_DATA"
-
-mkdir -p "$MAIN_TMPFS_CACHE_DIR"
-
-if [ -e "$MAIN_TMPFS_CACHE_DIR" ]; then
-        mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$MAIN_TMPFS_CACHE_DIR"
-fi
-
-#VARIABLE INITIALIZATION:
-TMPFS_SYSTEM_CACHES_ENABLED="false"
-TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
-TMPFS_FLATPAK_CACHES_ENABLED="false"
-TMPFS_GAMING_CACHES_ENABLED="false"
-TMPFS_SERVER_CACHES_ENABLED="false"
-
-if [[ $RAM_CLASS == "verylow" ]]; then
-
-    TMPFS_SYSTEM_CACHES_ENABLED="false"
-    TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
-    TMPFS_FLATPAK_CACHES_ENABLED="false"
-    TMPFS_GAMING_CACHES_ENABLED="false"
-    TMPFS_SERVER_CACHES_ENABLED="false"
-
-elif [[ $RAM_CLASS == "low" || $RAM_CLASS == "mid" ]]; then
-
-    if [[ $CPU_CLASS == "verylow" ]]; then
-        TMPFS_SYSTEM_CACHES_ENABLED="false"
-    else
-        TMPFS_SYSTEM_CACHES_ENABLED="true"
-    fi
-
-    TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
-    TMPFS_FLATPAK_CACHES_ENABLED="false"
-    TMPFS_GAMING_CACHES_ENABLED="false"
-    TMPFS_SERVER_CACHES_ENABLED="false"
-
-elif [[ $RAM_CLASS == "high" || $RAM_CLASS == "veryhigh" ]]; then
-    if [[ "$STORAGE_ROOT_DEVICE_TYPE" == "hdd" || "$STORAGE_ROOT_DEVICE_TYPE" == "usb" ]]; then
-        
-        if [[ $CPU_CLASS == "verylow" ]]; then
-            TMPFS_SYSTEM_CACHES_ENABLED="false"
-            TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
-        else
-            TMPFS_SYSTEM_CACHES_ENABLED="true"
-            TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="true"
-        fi
-
-        if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
-            TMPFS_FLATPAK_CACHES_ENABLED="false"
-        else
-            TMPFS_FLATPAK_CACHES_ENABLED="true"
-        fi
-
-        if [[ $CPU_CLASS == "high" ]]; then
-            TMPFS_GAMING_CACHES_ENABLED="false"
-        else
-            TMPFS_GAMING_CACHES_ENABLED="true"
-        fi
-
-        if [[ $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-            if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
-                TMPFS_SERVER_CACHES_ENABLED="false"
-            else
-                TMPFS_SERVER_CACHES_ENABLED="true"
-            fi
-        else
-            TMPFS_SERVER_CACHES_ENABLED="false"
-        fi
-
-    else
-
-        if [[ $CPU_CLASS == "verylow" ]]; then
-            TMPFS_SYSTEM_CACHES_ENABLED="false"
-            TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
-        else
-            TMPFS_SYSTEM_CACHES_ENABLED="true"
-            TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="true"
-        fi
-
-        if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
-            TMPFS_FLATPAK_CACHES_ENABLED="false"
-        else
-            TMPFS_FLATPAK_CACHES_ENABLED="true"
-        fi
-
-        TMPFS_GAMING_CACHES_ENABLED="false"
-
-        if [[ $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
-            if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
-                TMPFS_SERVER_CACHES_ENABLED="false"
-            else
-                TMPFS_SERVER_CACHES_ENABLED="true"
-            fi
-        else
-            TMPFS_SERVER_CACHES_ENABLED="false"
-        fi
-    fi
-fi
-
 mount_tmpfs_cache_dir()(
     SYSTEM_DIR="$1"
     tmpfs_cache_dir "$SYSTEM_DIR" "$MAIN_TMPFS_CACHE_DIR"
@@ -279,5 +178,111 @@ dirs_to_tmpfs(){
     wait
 }
 
-dirs_to_tmpfs
-chmod -R 1777 "$MAIN_TMPFS_CACHE_DIR"
+
+if [[ "$OPTIMIZATION_TMPFS_CACHING_ENABLED" == "enabled" ]]; then
+
+    TMFS_ARGUMENTS="mode=1777,noatime,x-gvfs-hide,x-gdu-hide"
+
+    MAIN_TMPFS_CACHE_DIR="${SCRIPT_TMPFS_DATA}/TMPFS_CACHED_DATA"
+
+    mkdir -p "$MAIN_TMPFS_CACHE_DIR"
+
+    if [ -e "$MAIN_TMPFS_CACHE_DIR" ]; then
+            mount -t tmpfs -o "$TMFS_ARGUMENTS" tmpfs "$MAIN_TMPFS_CACHE_DIR"
+    fi
+
+    #VARIABLE INITIALIZATION:
+    TMPFS_SYSTEM_CACHES_ENABLED="false"
+    TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
+    TMPFS_FLATPAK_CACHES_ENABLED="false"
+    TMPFS_GAMING_CACHES_ENABLED="false"
+    TMPFS_SERVER_CACHES_ENABLED="false"
+
+    if [[ $RAM_CLASS == "verylow" ]]; then
+
+        TMPFS_SYSTEM_CACHES_ENABLED="false"
+        TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
+        TMPFS_FLATPAK_CACHES_ENABLED="false"
+        TMPFS_GAMING_CACHES_ENABLED="false"
+        TMPFS_SERVER_CACHES_ENABLED="false"
+
+    elif [[ $RAM_CLASS == "low" || $RAM_CLASS == "mid" ]]; then
+
+        if [[ $CPU_CLASS == "verylow" ]]; then
+            TMPFS_SYSTEM_CACHES_ENABLED="false"
+        else
+            TMPFS_SYSTEM_CACHES_ENABLED="true"
+        fi
+
+        TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
+        TMPFS_FLATPAK_CACHES_ENABLED="false"
+        TMPFS_GAMING_CACHES_ENABLED="false"
+        TMPFS_SERVER_CACHES_ENABLED="false"
+
+    elif [[ $RAM_CLASS == "high" || $RAM_CLASS == "veryhigh" ]]; then
+        if [[ "$STORAGE_ROOT_DEVICE_TYPE" == "hdd" || "$STORAGE_ROOT_DEVICE_TYPE" == "usb" ]]; then
+            
+            if [[ $CPU_CLASS == "verylow" ]]; then
+                TMPFS_SYSTEM_CACHES_ENABLED="false"
+                TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
+            else
+                TMPFS_SYSTEM_CACHES_ENABLED="true"
+                TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="true"
+            fi
+
+            if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
+                TMPFS_FLATPAK_CACHES_ENABLED="false"
+            else
+                TMPFS_FLATPAK_CACHES_ENABLED="true"
+            fi
+
+            if [[ $CPU_CLASS == "high" ]]; then
+                TMPFS_GAMING_CACHES_ENABLED="false"
+            else
+                TMPFS_GAMING_CACHES_ENABLED="true"
+            fi
+
+            if [[ $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
+                if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
+                    TMPFS_SERVER_CACHES_ENABLED="false"
+                else
+                    TMPFS_SERVER_CACHES_ENABLED="true"
+                fi
+            else
+                TMPFS_SERVER_CACHES_ENABLED="false"
+            fi
+
+        else
+
+            if [[ $CPU_CLASS == "verylow" ]]; then
+                TMPFS_SYSTEM_CACHES_ENABLED="false"
+                TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="false"
+            else
+                TMPFS_SYSTEM_CACHES_ENABLED="true"
+                TMPFS_EXTRA_SYSTEM_CACHES_ENABLED="true"
+            fi
+
+            if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
+                TMPFS_FLATPAK_CACHES_ENABLED="false"
+            else
+                TMPFS_FLATPAK_CACHES_ENABLED="true"
+            fi
+
+            TMPFS_GAMING_CACHES_ENABLED="false"
+
+            if [[ $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
+                if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
+                    TMPFS_SERVER_CACHES_ENABLED="false"
+                else
+                    TMPFS_SERVER_CACHES_ENABLED="true"
+                fi
+            else
+                TMPFS_SERVER_CACHES_ENABLED="false"
+            fi
+        fi
+    fi
+
+    dirs_to_tmpfs
+    chmod -R 1777 "$MAIN_TMPFS_CACHE_DIR"
+    
+fi

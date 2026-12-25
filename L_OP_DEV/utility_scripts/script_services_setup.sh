@@ -83,25 +83,10 @@ script_enable_active_systemd_service(){
  	 systemctl enable "$SCRIPT_SERVICE_NAME_ACTIVE"
 }
 
-script_setup_systemd_service(){
-	script_create_systemd_service
-	systemctl daemon-reload
-	script_enable_systemd_service
-}
-
-script_setup_user_systemd_service(){
-	script_create_user_systemd_service
-	systemctl daemon-reload
-	script_enable_user_systemd_service
-}
-
-script_setup_active_systemd_service(){
-	script_create_active_systemd_service
-	systemctl daemon-reload
-	script_enable_active_systemd_service
-}
-
-script_setup_systemd_service &
-script_setup_user_systemd_service &
-script_setup_active_systemd_service &
-wait
+script_create_systemd_service
+script_create_user_systemd_service
+script_create_active_systemd_service
+systemctl daemon-reload
+script_enable_systemd_service
+script_enable_user_systemd_service
+script_enable_active_systemd_service

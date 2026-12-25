@@ -435,6 +435,10 @@ install_script(){
         mkdir -p "$SCRIPT_SAVED_DATA"
     fi
 
+    if [ ! -e "$SCRIPT_TMPFS_DATA" ]; then
+        mkdir -p "$SCRIPT_TMPFS_DATA"
+    fi
+
     script_system_software_analysis
     script_system_user_software_analysis
 	script_system_hardware_analysis

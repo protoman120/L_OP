@@ -29,9 +29,9 @@ enable_power_profiles_daemon_service(){
 }
 
 disable_tuned_service(){
-    if systemctl cat power-profiles-daemon.service &>/dev/null; then
-        systemctl disable power-profiles-daemon.service
-        systemctl mask power-profiles-daemon.service
+    if systemctl cat tuned.service &>/dev/null; then
+        systemctl disable tuned.service
+        systemctl mask tuned.service
     fi
 }
 
