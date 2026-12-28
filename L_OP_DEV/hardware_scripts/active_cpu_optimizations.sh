@@ -12,234 +12,142 @@ source $SAVED_DE_DATA
 source $SAVED_BOOTLOADER_DATA
 ##################################################################
 
-CURRENT_VALUE=-1
-OPTIMIZER_VALUE=-1
-
-CRITICAL_CPU_TEMP=85
-VERYHIGH_CPU_TEMP=$(( $CRITICAL_CPU_TEMP - 5 ))
-HIGH_CPU_TEMP=$(( $CRITICAL_CPU_TEMP - 10 ))
-MID_CPU_TEMP=$(( $CRITICAL_CPU_TEMP - 20 ))
-LOW_CPU_TEMP=$(( $CRITICAL_CPU_TEMP - 25 ))
-VERYLOW_CPU_TEMP=$(( $CRITICAL_CPU_TEMP - 30 ))
+CRITICAL_CPU_TEMP_CLASS=85
+VERYHIGH_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 5 ))
+HIGH_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 10 ))
+MID_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 20 ))
+LOW_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 25 ))
+VERYLOW_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 30 ))
 
 TARGET_CPU_TEMP=65
 
-change_values(){
-
-    VALUE_DIR="$1"
-    NEW_VALUE="$2"
-
-    VALUE_NAME=$(basename $VALUE_DIR)
-    CURRENT_VALUE=$(cat $VALUE_DIR)
-    OPTIMIZER_VALUE=$(cat "$SAVED_RAM_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER/$VALUE_NAME")
-
-    if [ -e $OPTIMIZER_VALUE_DIR ] && [ -e $VALUE_DIR ]; then
-
-        CURRENT_VALUE=$(cat $VALUE_DIR)
-        OPTIMIZER_VALUE=$(cat $OPTIMIZER_VALUE_DIR)
-
-        if [[ $TARGET_CPU_TEMP == "verylow" ]]; then
-            if [[ $CURRENT_CPU_TEMP == "verylow" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 1))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 3))
-            elif [[ $CURRENT_CPU_TEMP == "low" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 2))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 2))
-            elif [[ $CURRENT_CPU_TEMP == "mid" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 3))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * 1))
-            elif [[ $CURRENT_CPU_TEMP == "high" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 4))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * 2))
-            elif [[ $CURRENT_CPU_TEMP == "veryhigh" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 5))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * 3))
-            fi
-        elif [[ $TARGET_CPU_TEMP == "low" ]]; then
-            if [[ $CURRENT_CPU_TEMP == "verylow" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 2))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 4))
-            elif [[ $CURRENT_CPU_TEMP == "low" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 1))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 3))
-            elif [[ $CURRENT_CPU_TEMP == "mid" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 2))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 2))
-            elif [[ $CURRENT_CPU_TEMP == "high" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 3))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * 1))
-            elif [[ $CURRENT_CPU_TEMP == "veryhigh" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 4))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * 2))
-            fi
-        elif [[ $TARGET_CPU_TEMP == "mid" ]]; then
-            if [[ $CURRENT_CPU_TEMP == "verylow" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 3))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 5))
-            elif [[ $CURRENT_CPU_TEMP == "low" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 2))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 4))
-            elif [[ $CURRENT_CPU_TEMP == "mid" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 1))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 3))
-            elif [[ $CURRENT_CPU_TEMP == "high" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 2))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 2))
-            elif [[ $CURRENT_CPU_TEMP == "veryhigh" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 3))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * 1))
-            fi
-        elif [[ $TARGET_CPU_TEMP == "high" ]]; then
-            if [[ $CURRENT_CPU_TEMP == "verylow" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 4))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 6))
-            elif [[ $CURRENT_CPU_TEMP == "low" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 3))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 5))
-            elif [[ $CURRENT_CPU_TEMP == "mid" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 2))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 4))
-            elif [[ $CURRENT_CPU_TEMP == "high" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 1))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 3))
-            elif [[ $CURRENT_CPU_TEMP == "veryhigh" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 2))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 2))
-            fi
-        elif [[ $TARGET_CPU_TEMP == "veryhigh" ]]; then
-            if [[ $CURRENT_CPU_TEMP == "verylow" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 5))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 7))
-            elif [[ $CURRENT_CPU_TEMP == "low" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 4))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 6))
-            elif [[ $CURRENT_CPU_TEMP == "mid" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 3))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 5))
-            elif [[ $CURRENT_CPU_TEMP == "high" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE / 2))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 4))
-            elif [[ $CURRENT_CPU_TEMP == "veryhigh" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 1))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / 2))
-            fi
+find_cpu_temp(){
+    
+    CPU_TEMP=0
+    for HWMON_FOLDER in /sys/class/hwmon/hwmon*; do
+        HWMON_NAME=$(cat "$HWMON_FOLDER/name")
+        if [[ $HWMON_NAME == "coretemp" || $HWMON_NAME == "k10temp" ]]; then
+            for CPU_TEMP_FILE in $HWMON_FOLDER/temp*_input; do
+                FOUND_CPU_TEMP=$(( $(cat "$CPU_TEMP_FILE") / 1000 ))
+                if (( $FOUND_CPU_TEMP > $CPU_TEMP )); then
+                    CPU_TEMP=$FOUND_CPU_TEMP
+                fi
+            done
         fi
+    done
+    echo $CPU_TEMP
+}
 
-        if [[ $CURRENT_CPU_TEMP == "critical" ]]; then
-            if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 10))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * 5))
-            else
-                MAX_VALUE=$(($OPTIMIZER_VALUE * 5))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * 2))
-            fi
-        fi
+find_cpu_temp_class(){
+    if (( $CPU_TEMP <= $VERYLOW_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="verylow"
+    elif (( $CPU_TEMP <= $LOW_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="low"
+    elif (( $CPU_TEMP <= $MID_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="mid"
+    elif (( $CPU_TEMP <= $HIGH_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="high"
+    elif (( $CPU_TEMP <= $VERYHIGH_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="veryhigh"
+    else
+        CURRENT_CPU_TEMP_CLASS="critical"
+    fi
+    echo $CURRENT_CPU_TEMP_CLASS
+}
 
-        if [[ $OPTIMIZATION_PROFILE_USECASE == "gaming" ]]; then
-            NEW_VALUE=$MAX_VALUE
-        elif (($NEW_VALUE > $MAX_VALUE)); then
-            NEW_VALUE=$MAX_VALUE
-        elif (($NEW_VALUE < $MIN_VALUE)); then
-            NEW_VALUE=$MIN_VALUE
-        fi
-
-        if (($NEW_VALUE != $CURRENT_VALUE)); then
-            echo $NEW_VALUE | tee "$VALUE_DIR"
-        fi
+find_cpu_target_temp_class(){
+    if (( $TARGET_CPU_TEMP <= $VERYLOW_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="verylow"
+    elif (( $TARGET_CPU_TEMP <= $LOW_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="low"
+    elif (( $TARGET_CPU_TEMP <= $MID_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="mid"
+    elif (( $TARGET_CPU_TEMP <= $HIGH_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="high"
+    elif (( $TARGET_CPU_TEMP <= $VERYHIGH_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="veryhigh"
+    else
+        TARGET_CPU_TEMP_CLASS="critical"
     fi
 
+    if [[ $TARGET_CPU_TEMP_CLASS == "critical" ]]; then
+        TARGET_CPU_TEMP_CLASS="veryhigh"
+    fi
+    echo $TARGET_CPU_TEMP_CLASS
 }
 
 adjust_cpu_freq()(
 
-    CPU_THREAD_DIR="$1"
-    CPU_THREAD_FREQ_DIR="$SAVED_CPU_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER/scaling_max_freq"
-    current_thread_freq=$(cat $CPU_THREAD_FREQ_DIR)
+    THREAD_FREQ_BASE_MODIFIER="$1"
+    CPU_THREAD="$2"
+    TEMP_CLASS_DIFF="$3"
 
-    CPU_CORE_DIR= #TODO
-    CPU_CORE_NAME=$(basename $CPU_CORE_DIR)
+    CPU_THREAD_DIR="$CPU_PATH/$CPU_THREAD"
+    CPU_THREAD_MIN_FREQ_DIR="$CPU_THREAD_DIR/cpufreq/scaling_min_freq"
+    CPU_THREAD_MAX_FREQ_DIR="$CPU_THREAD_DIR/cpufreq/scaling_max_freq"
 
-    CPU_CORE_TEMP= #TODO
-    
+    CURRENT_MIN_FREQ=$(cat $CPU_THREAD_MIN_FREQ_DIR)
+    CURRENT_MAX_FREQ=$(cat $CPU_THREAD_MAX_FREQ_DIR)
 
-    if [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]]; then
-        if (( $CPU_CORE_TEMP <= $CRITICAL_CPU_TEMP )); then
-            CURRENT_CPU_TEMP="critical"
-        elif (( $CPU_CORE_TEMP <= $VERYHIGH_CPU_TEMP )); then
-            CURRENT_CPU_TEMP="veryhigh"
-        elif (( $CPU_CORE_TEMP <= $HIGH_CPU_TEMP )); then
-            CURRENT_CPU_TEMP="high"
-        elif (( $CPU_CORE_TEMP <= $MID_CPU_TEMP )); then
-            CURRENT_CPU_TEMP="mid"
-        elif (( $CPU_CORE_TEMP <= $LOW_CPU_TEMP )); then
-            CURRENT_CPU_TEMP="low"
-        elif (( $CPU_CORE_TEMP <= $VERYLOW_CPU_TEMP )); then
-            CURRENT_CPU_TEMP="verylow"
-        fi
+    TMPFS_THREAD_DATA_DIR="$SAVED_CPU_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER/$CPU_THREAD"
+
+	TMPFS_THREAD_OPTIMIZER_MIN_FREQ="$TMPFS_THREAD_DATA_DIR/scaling_min_freq"
+    TMPFS_THREAD_OPTIMIZER_MAX_FREQ="$TMPFS_THREAD_DATA_DIR/scaling_max_freq"
+
+    OPTIMIZER_MIN_FREQ=$(cat $TMPFS_THREAD_OPTIMIZER_MIN_FREQ)
+    OPTIMIZER_MAX_FREQ=$(cat $TMPFS_THREAD_OPTIMIZER_MAX_FREQ)
+
+    CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "low_to_high" $CPU_THREAD)
+
+    FREQ_MOD=$(( $THREAD_FREQ_BASE_MODIFIER * $CPU_THREAD_HARDWARE_MOD * $TEMP_CLASS_DIFF ))
+
+    #$FREQ_MOD already contains the correct operation (+/-)
+    NEW_MIN_FREQ=$(( $CURRENT_MIN_FREQ + $FREQ_MOD ))
+    NEW_MAX_FREQ=$(( $CURRENT_MAX_FREQ + $FREQ_MOD ))
+
+    if (( $TEMP_CLASS_DIFF < 0 )); then
+        TEMP_CLASS_DIFF=$(( $TEMP_CLASS_DIFF * -1 ))
+        MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ / $TEMP_CLASS_DIFF ))
+        MAX_FREQ_LIMIT=$(( $OPTIMIZER_MAX_FREQ / $TEMP_CLASS_DIFF ))
+    else
+        MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ * $TEMP_CLASS_DIFF ))
+        MAX_FREQ_LIMIT=$CPU_THREAD_MAX_FREQ
     fi
 
-    new_thread_freq=$current_thread_freq
-
-    if [[ $RAM_PRESSURE == "verylow" && $TARGET_RAM_PRESSURE != "verylow" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            new_thread_freq=$(($new_thread_freq - 10))
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            new_thread_freq=$(($new_thread_freq - 20))
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            new_thread_freq=$(($new_thread_freq - 30))
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            new_thread_freq=$(($new_thread_freq - 40))
-        fi
-    elif [[ $RAM_PRESSURE == "low" && $TARGET_RAM_PRESSURE != "low" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            new_thread_freq=$(($new_thread_freq + 10))
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            new_thread_freq=$(($new_thread_freq - 10))
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            new_thread_freq=$(($new_thread_freq - 20))
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            new_thread_freq=$(($new_thread_freq - 30))
-        fi
-    elif [[ $RAM_PRESSURE == "mid" && $TARGET_RAM_PRESSURE != "mid" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            new_thread_freq=$(($new_thread_freq + 20))
-        elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            new_thread_freq=$(($new_thread_freq + 10))
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            new_thread_freq=$(($new_thread_freq - 10))
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            new_thread_freq=$(($new_thread_freq - 20))
-        fi
-    elif [[ $RAM_PRESSURE == "high" && $TARGET_RAM_PRESSURE != "high" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            new_thread_freq=$(($new_thread_freq + 30))
-        elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            new_thread_freq=$(($new_thread_freq + 20))
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            new_thread_freq=$(($new_thread_freq + 10))
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            new_thread_freq=$(($new_thread_freq - 10))
-        fi
-    elif [[ $RAM_PRESSURE == "veryhigh" && $TARGET_RAM_PRESSURE != "veryhigh" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            new_thread_freq=$(($new_thread_freq + 40))
-        elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            new_thread_freq=$(($new_thread_freq + 30))
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            new_thread_freq=$(($new_thread_freq + 20))
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            new_thread_freq=$(($new_thread_freq + 10))
-        fi
-    elif [[ $RAM_PRESSURE == "critical" ]]; then
-        if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
-            new_thread_freq=$(($new_thread_freq * 4))
-        else
-            new_thread_freq=$(($new_thread_freq * 2))
-        fi
+    if (( $NEW_MIN_FREQ < $MIN_FREQ_LIMIT )); then
+        NEW_MIN_FREQ=$MIN_FREQ_LIMIT
     fi
 
-    #echo "new_thread_freq: $new_thread_freq"
-    change_values $CPU_THREAD_DIR $new_thread_freq
+    if (( $NEW_MIN_FREQ > $MAX_FREQ_LIMIT )); then
+        NEW_MIN_FREQ=$MAX_FREQ_LIMIT
+    fi
 
+    if (( $NEW_MIN_FREQ < $CPU_THREAD_MIN_FREQ )); then
+        NEW_MIN_FREQ=$CPU_THREAD_MIN_FREQ
+    fi
+
+    if (( $NEW_MAX_FREQ > $CPU_THREAD_MAX_FREQ )); then
+        NEW_MAX_FREQ=$CPU_THREAD_MAX_FREQ
+    fi
+
+    if (( $NEW_MIN_FREQ != $CURRENT_MIN_FREQ )); then
+        echo $NEW_MIN_FREQ | tee $CPU_THREAD_DIR/cpufreq/scaling_min_freq
+    fi
+
+    if (( $NEW_MAX_FREQ != $CURRENT_MAX_FREQ )); then
+	    echo $NEW_MAX_FREQ | tee $CPU_THREAD_DIR/cpufreq/scaling_max_freq
+    fi
 )
 
+CPU_TEMP=$(find_cpu_temp)
+CURRENT_CPU_TEMP_CLASS=$(find_cpu_temp_class)
+TARGET_CPU_TEMP_CLASS=$(find_cpu_target_temp_class)
+TEMP_CLASS_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_temp_class_modifier" $CURRENT_CPU_TEMP_CLASS $TARGET_CPU_TEMP_CLASS)
+
+BASE_VALUE_MHZ=100
+BASE_VALUE_KHZ=$(( $BASE_VALUE_MHZ * 1000 ))
+for ((i=0; i<CPU_THREADS; i++)); do
+    CPU_THREAD="cpu$i"
+    adjust_cpu_freq $BASE_VALUE_KHZ $CPU_THREAD $TEMP_CLASS_DIFF &
+done
+wait

@@ -266,6 +266,7 @@ change_values(){
                 MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
                 MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
             fi
+            echo 3 | tee /proc/sys/vm/drop_caches
         fi
 
         if [[ $OPTIMIZATION_PROFILE_USECASE == "gaming" ]]; then

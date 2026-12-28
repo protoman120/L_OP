@@ -996,6 +996,7 @@ elif [[ "$@" == "apply_active_optimizations" ]]; then
         if [[ $ACTIVE_RAM_OPTIMIZATION_ENABLED == "enabled" ]]; then
             run_script $ACTIVE_RAM_OPTIMIZATIONS &
             if [[ $SYSTEM_VM == "false" ]]; then
+                run_script $ACTIVE_CPU_OPTIMIZATIONS &
                 run_script $ACTIVE_STORAGE_OPTIMIZATIONS &
             fi
             wait
