@@ -141,6 +141,10 @@ set_cpu_temp_class_modifier(){
         elif [[ $TARGET_CPU_TEMP_CLASS == "high" ]]; then
             CPU_TEMP_CLASS_MOD=-1
         fi
+	elif [[ $CURRENT_CPU_TEMP_CLASS == "critical" ]]; then
+		CPU_TEMP_CLASS_MOD=-5
+	else
+		CPU_TEMP_CLASS_MOD=0
     fi
 
 	echo $CPU_TEMP_CLASS_MOD

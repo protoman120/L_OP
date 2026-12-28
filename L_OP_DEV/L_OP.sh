@@ -317,6 +317,8 @@ profile_save_optimization_goals() {
         #ACTIVE_OPTIMIZATIONS:
         ACTIVE_OPTIMIZATIONS=$(printf '%q' "$ACTIVE_OPTIMIZATIONS")
         ACTIVE_CPU_OPTIMIZATION_ENABLED=$(printf '%q' "$ACTIVE_CPU_OPTIMIZATION_ENABLED")
+        TARGET_CPU_TEMP=$(printf '%q' "$TARGET_CPU_TEMP")
+        CRITICAL_CPU_TEMP=$(printf '%q' "$CRITICAL_CPU_TEMP")
         ACTIVE_RAM_OPTIMIZATION_ENABLED=$(printf '%q' "$ACTIVE_RAM_OPTIMIZATION_ENABLED")
         TARGET_RAM_PRESSURE=$(printf '%q' "$TARGET_RAM_PRESSURE")
 EOF
@@ -419,6 +421,8 @@ install_script(){
     COMPATIBILITY_MODE="disabled"
     ACTIVE_OPTIMIZATIONS="disabled"
     ACTIVE_CPU_OPTIMIZATION_ENABLED="disabled"
+    TARGET_CPU_TEMP=70
+    CRITICAL_CPU_TEMP=85
     ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
     TARGET_RAM_PRESSURE="mid"
 
@@ -703,11 +707,14 @@ script_profile_settings(){
     echo "NOTE: Some optimizations might not be able to be applied this way."
     echo "$SCRIPT_MENU_TITLE_BARS"
     echo "ACTIVE_OPTIMIZATIONS: $ACTIVE_OPTIMIZATIONS"
+    echo "TARGET_CPU_TEMP: $TARGET_CPU_TEMP"
+    echo "CRITICAL_CPU_TEMP: $CRITICAL_CPU_TEMP"
+    echo "NOTE: Temperature must be in Celcius."
     echo "$SCRIPT_MENU_TITLE_BARS"
     echo ""
     echo "Available options to toggle:"
     PS3='Choose an option: '
-    options=("SCAN_HARDWARE_ON_BOOT" "CPU_MULTITHREADING" "CPU_COOLING" "GPU_COOLING" "ADDITIONAL_CPU_COOLING" "EXTREME_CPU_COOLING" "ADDITIONAL_GPU_COOLING" "EXTREME_GPU_COOLING" "TMPFS_CACHING" "COMPATIBILITY_MODE" "ACTIVE_OPTIMIZATIONS" "Quit")
+    options=("SCAN_HARDWARE_ON_BOOT" "CPU_MULTITHREADING" "CPU_COOLING" "GPU_COOLING" "ADDITIONAL_CPU_COOLING" "EXTREME_CPU_COOLING" "ADDITIONAL_GPU_COOLING" "EXTREME_GPU_COOLING" "TMPFS_CACHING" "COMPATIBILITY_MODE" "ACTIVE_OPTIMIZATIONS" "TARGET_CPU_TEMP" "CRITICAL_CPU_TEMP" "Quit")
     select opt in "${options[@]}"
     do
         case $opt in
@@ -889,6 +896,18 @@ script_profile_settings(){
                 else
                     ACTIVE_OPTIMIZATIONS="enabled"
                 fi
+                script_profile_settings
+				break
+                ;;
+            "TARGET_CPU_TEMP")
+                read -rp "Enter the new target CPU temperature value (in Celcius): " NEW_TEMP
+                TARGET_CPU_TEMP=$NEW_TEMP
+                script_profile_settings
+				break
+                ;;
+            "CRITICAL_CPU_TEMP")
+                read -rp "Enter the new critical CPU temperature value (in Celcius): " NEW_TEMP
+                CRITICAL_CPU_TEMP=$NEW_TEMP
                 script_profile_settings
 				break
                 ;;
