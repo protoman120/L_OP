@@ -19,8 +19,17 @@ MID_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 20 ))
 LOW_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 25 ))
 VERYLOW_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 30 ))
 
+if (( $TARGET_CPU_TEMP > $VERYHIGH_CPU_TEMP_CLASS )); then
+    TARGET_CPU_TEMP=$VERYHIGH_CPU_TEMP_CLASS
+fi
+
+TEMP_TARGET_UPPER_1=$(( $TARGET_CPU_TEMP + 2 ))
+TEMP_TARGET_LOWER_1=$(( $TARGET_CPU_TEMP - 2 ))
+
+TEMP_TARGET_UPPER_2=$(( $TARGET_CPU_TEMP + 5 ))
+TEMP_TARGET_LOWER_2=$(( $TARGET_CPU_TEMP - 5 ))
+
 find_cpu_temp(){
-    
     CPU_TEMP=0
     for HWMON_FOLDER in /sys/class/hwmon/hwmon*; do
         HWMON_NAME=$(cat "$HWMON_FOLDER/name")
@@ -37,40 +46,45 @@ find_cpu_temp(){
 }
 
 find_cpu_temp_class(){
-    if (( $CPU_TEMP <= $VERYLOW_CPU_TEMP_CLASS )); then
-        CURRENT_CPU_TEMP_CLASS="verylow"
-    elif (( $CPU_TEMP <= $LOW_CPU_TEMP_CLASS )); then
-        CURRENT_CPU_TEMP_CLASS="low"
-    elif (( $CPU_TEMP <= $MID_CPU_TEMP_CLASS )); then
-        CURRENT_CPU_TEMP_CLASS="mid"
-    elif (( $CPU_TEMP <= $HIGH_CPU_TEMP_CLASS )); then
-        CURRENT_CPU_TEMP_CLASS="high"
-    elif (( $CPU_TEMP <= $VERYHIGH_CPU_TEMP_CLASS )); then
-        CURRENT_CPU_TEMP_CLASS="veryhigh"
-    else
+
+    if (( $CPU_TEMP >= $CRITICAL_CPU_TEMP_CLASS )); then
         CURRENT_CPU_TEMP_CLASS="critical"
+    elif (( $CPU_TEMP >= $VERYHIGH_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="veryhigh"
+    elif (( $CPU_TEMP >= $HIGH_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="high"
+    elif (( $CPU_TEMP >= $MID_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="mid"
+    elif (( $CPU_TEMP >= $LOW_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="low"
+    else
+        CURRENT_CPU_TEMP_CLASS="verylow"
     fi
+
     echo $CURRENT_CPU_TEMP_CLASS
 }
 
 find_cpu_target_temp_class(){
-    if (( $TARGET_CPU_TEMP <= $VERYLOW_CPU_TEMP_CLASS )); then
-        TARGET_CPU_TEMP_CLASS="verylow"
-    elif (( $TARGET_CPU_TEMP <= $LOW_CPU_TEMP_CLASS )); then
-        TARGET_CPU_TEMP_CLASS="low"
-    elif (( $TARGET_CPU_TEMP <= $MID_CPU_TEMP_CLASS )); then
-        TARGET_CPU_TEMP_CLASS="mid"
-    elif (( $TARGET_CPU_TEMP <= $HIGH_CPU_TEMP_CLASS )); then
-        TARGET_CPU_TEMP_CLASS="high"
-    elif (( $TARGET_CPU_TEMP <= $VERYHIGH_CPU_TEMP_CLASS )); then
-        TARGET_CPU_TEMP_CLASS="veryhigh"
-    else
+
+    if (( $TARGET_CPU_TEMP >= $CRITICAL_CPU_TEMP_CLASS )); then
         TARGET_CPU_TEMP_CLASS="critical"
+    elif (( $TARGET_CPU_TEMP >= $VERYHIGH_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="veryhigh"
+    elif (( $TARGET_CPU_TEMP >= $HIGH_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="high"
+    elif (( $TARGET_CPU_TEMP >= $MID_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="mid"
+    elif (( $TARGET_CPU_TEMP >= $LOW_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="low"
+    else
+        TARGET_CPU_TEMP_CLASS="verylow"
     fi
 
     if [[ $TARGET_CPU_TEMP_CLASS == "critical" ]]; then
         TARGET_CPU_TEMP_CLASS="veryhigh"
+        TARGET_CPU_TEMP=$VERYHIGH_CPU_TEMP_CLASS
     fi
+
     echo $TARGET_CPU_TEMP_CLASS
 }
 
@@ -98,14 +112,24 @@ adjust_cpu_freq()(
     OPTIMIZER_MIN_FREQ=$(cat $TMPFS_THREAD_OPTIMIZER_MIN_FREQ)
     OPTIMIZER_MAX_FREQ=$(cat $TMPFS_THREAD_OPTIMIZER_MAX_FREQ)
 
-    if [[ $CURRENT_CPU_TEMP_CLASS == $TARGET_CPU_TEMP_CLASS ]]; then
-        if (( $CPU_TEMP < $TARGET_CPU_TEMP )); then
-            THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 2 ))
-            CPU_THREAD_HARDWARE_MOD=1
-            TEMP_CLASS_DIFF=1
-        else
+    if [[ $CURRENT_CPU_TEMP_CLASS != "critical" ]]; then
+        if (( $CPU_TEMP == $TARGET_CPU_TEMP )); then
             CPU_THREAD_HARDWARE_MOD=0
             TEMP_CLASS_DIFF=0
+        elif (( $CPU_TEMP <= $TEMP_TARGET_UPPER_2 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_2 )); then
+            if (( $CPU_TEMP <= $TEMP_TARGET_UPPER_1 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_1 )); then
+                THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 4 ))
+            else
+                THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 2 ))
+            fi
+            CPU_THREAD_HARDWARE_MOD=1
+            if (( $CPU_TEMP > $TARGET_CPU_TEMP )); then
+                TEMP_CLASS_DIFF=-1
+            else
+                TEMP_CLASS_DIFF=1
+            fi
+        else
+            CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "high_to_low" $CPU_THREAD)
         fi
     else
         CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "high_to_low" $CPU_THREAD)
