@@ -98,7 +98,18 @@ adjust_cpu_freq()(
     OPTIMIZER_MIN_FREQ=$(cat $TMPFS_THREAD_OPTIMIZER_MIN_FREQ)
     OPTIMIZER_MAX_FREQ=$(cat $TMPFS_THREAD_OPTIMIZER_MAX_FREQ)
 
-    CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "low_to_high" $CPU_THREAD)
+    if [[ $CURRENT_CPU_TEMP_CLASS == $TARGET_CPU_TEMP_CLASS ]]; then
+        if (( $CPU_TEMP < $TARGET_CPU_TEMP )); then
+            THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 2 ))
+            CPU_THREAD_HARDWARE_MOD=1
+            TEMP_CLASS_DIFF=1
+        else
+            CPU_THREAD_HARDWARE_MOD=0
+            TEMP_CLASS_DIFF=0
+        fi
+    else
+        CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "high_to_low" $CPU_THREAD)
+    fi
 
     FREQ_MOD=$(( $THREAD_FREQ_BASE_MODIFIER * $CPU_THREAD_HARDWARE_MOD * $TEMP_CLASS_DIFF ))
 
