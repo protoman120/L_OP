@@ -162,6 +162,14 @@ adjust_cpu_freq()(
         NEW_MIN_FREQ=$CPU_THREAD_MIN_FREQ
     fi
 
+    if (( $NEW_MIN_FREQ > $(( $CPU_THREAD_MAX_FREQ - $(( $CPU_THREAD_MAX_FREQ / 4 )) )) )); then
+        NEW_MIN_FREQ=$(( $CPU_THREAD_MAX_FREQ - $(( $CPU_THREAD_MAX_FREQ / 4 )) ))
+    fi
+
+    if (( $NEW_MAX_FREQ < $CPU_THREAD_MIN_FREQ )); then
+        NEW_MAX_FREQ=$CPU_THREAD_MIN_FREQ
+    fi
+
     if (( $NEW_MAX_FREQ > $CPU_THREAD_MAX_FREQ )); then
         NEW_MAX_FREQ=$CPU_THREAD_MAX_FREQ
     fi
