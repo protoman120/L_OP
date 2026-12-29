@@ -32,42 +32,44 @@ detect_ram_pressure(){
 
     if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
         if (( $AVAILABLE_RAM_PERCENTAGE <= 10 )); then
-            RAM_PRESSURE="critical"
+            CURRENT_RAM_PRESSURE="critical"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 20 )); then
-            RAM_PRESSURE="veryhigh"
+            CURRENT_RAM_PRESSURE="veryhigh"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 40 )); then
-            RAM_PRESSURE="high"
+            CURRENT_RAM_PRESSURE="high"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 60 )); then
-            RAM_PRESSURE="mid"
+            CURRENT_RAM_PRESSURE="mid"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 80 )); then
-            RAM_PRESSURE="low"
+            CURRENT_RAM_PRESSURE="low"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
-            RAM_PRESSURE="verylow"
+            CURRENT_RAM_PRESSURE="verylow"
         fi
     else
         if (( $AVAILABLE_RAM_PERCENTAGE <= 5 )); then
-            RAM_PRESSURE="critical"
+            CURRENT_RAM_PRESSURE="critical"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 15 )); then
-            RAM_PRESSURE="veryhigh"
+            CURRENT_RAM_PRESSURE="veryhigh"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 35 )); then
-            RAM_PRESSURE="high"
+            CURRENT_RAM_PRESSURE="high"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 65 )); then
-            RAM_PRESSURE="mid"
+            CURRENT_RAM_PRESSURE="mid"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 85 )); then
-            RAM_PRESSURE="low"
+            CURRENT_RAM_PRESSURE="low"
         elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
-            RAM_PRESSURE="verylow"
+            CURRENT_RAM_PRESSURE="verylow"
         fi
     fi
 
-    #echo "RAM_PRESSURE: $RAM_PRESSURE"
-
+    echo $CURRENT_RAM_PRESSURE
 }
 
-change_values(){
+change_values()(
 
+    #VALUE_DIR: Directory where the value is stored
     VALUE_DIR="$1"
-    NEW_VALUE="$2"
+    #VALUE_BASE_MODIFIER: Default value to increase/decrease (Example: 25)
+    VALUE_BASE_MODIFIER="$2"
+
     MAX_LIMIT_MULTIPLIER_MOD_VALUE="$3"
     MIN_LIMIT_MULTIPLIER_MOD_VALUE="$4"
 
@@ -82,190 +84,44 @@ change_values(){
     VALUE_NAME=$(basename $VALUE_DIR)
     OPTIMIZER_VALUE_DIR="$SAVED_RAM_TMPFS_OPTIMIZER_VALUES_DATA_FOLDER/$VALUE_NAME"
 
-    MAX_SWAPPINESS_VALUE=260
+    MAX_SWAPPINESS_VALUE=200
     MIN_SWAPPINESS_VALUE=5
 
-    if [ -e $OPTIMIZER_VALUE_DIR ] && [ -e $VALUE_DIR ]; then
-
+    if [ -e $OPTIMIZER_VALUE_DIR ] && [ -e $VALUE_DIR ] && [[ $CURRENT_RAM_PRESSURE != $TARGET_RAM_PRESSURE ]]; then
+        
         CURRENT_VALUE=$(cat $VALUE_DIR)
         OPTIMIZER_VALUE=$(cat $OPTIMIZER_VALUE_DIR)
 
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            if [[ $RAM_PRESSURE == "verylow" ]]; then
-                MAX_MOD_VALUE=$((1 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((3 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
+        if (( $RAM_PRESSURE_DIFF < 0 )); then
+            RAM_PRESSURE_DIFF=$(( $RAM_PRESSURE_DIFF * -1 ))
 
-                MAX_VALUE=$(($OPTIMIZER_VALUE * MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "low" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
+            NEW_VALUE=$(( $(( $CURRENT_VALUE + $VALUE_BASE_MODIFIER )) * $CPU_MOD_HL ))
 
-                MAX_VALUE=$(($OPTIMIZER_VALUE * MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "mid" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
+            MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF * $RAM_CLASS_DIFF_LH )) ))
+            MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF * $(( $RAM_CLASS_DIFF_LH + $CPU_MOD_HL )) )) ))
 
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "high" ]]; then
-                MAX_MOD_VALUE=$((4 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "veryhigh" ]]; then
-                MAX_MOD_VALUE=$((5 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((3 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
+            #NOTE: $RAM_PRESSURE_DIFF IS NO LONGER A NEGATIVE VALUE HERE
+            if (( $RAM_PRESSURE_DIFF > 1 )); then
+                MAX_VALUE=$(( $OPTIMIZER_VALUE / $MAX_MOD_VALUE ))
+            else
+                MAX_VALUE=$(( $OPTIMIZER_VALUE * $MAX_MOD_VALUE ))
             fi
-        elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            if [[ $RAM_PRESSURE == "verylow" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((4 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
+            MIN_VALUE=$(( $OPTIMIZER_VALUE / $MIN_MOD_VALUE ))
+        else
+            NEW_VALUE=$(( $(( $CURRENT_VALUE + $VALUE_BASE_MODIFIER )) * $CPU_MOD_LH ))
 
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "low" ]]; then
-                MAX_MOD_VALUE=$((1 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((3 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
+            MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF * $(( $RAM_CLASS_DIFF_HL + $CPU_MOD_LH )) )) ))
+            MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF * $RAM_CLASS_DIFF_HL )) ))
 
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "mid" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "high" ]]; then
-                MAX_MOD_VALUE=$((3 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((1 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "veryhigh" ]]; then
-                MAX_MOD_VALUE=$((4 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
-            fi
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            if [[ $RAM_PRESSURE == "verylow" ]]; then
-                MAX_MOD_VALUE=$((3 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((5 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "low" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((4 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "mid" ]]; then
-                MAX_MOD_VALUE=$((1 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((3 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "high" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "veryhigh" ]]; then
-                MAX_MOD_VALUE=$((3 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((1 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
-            fi
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            if [[ $RAM_PRESSURE == "verylow" ]]; then
-                MAX_MOD_VALUE=$((4 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((6 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "low" ]]; then
-                MAX_MOD_VALUE=$((3 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((5 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "mid" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((4 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "high" ]]; then
-                MAX_MOD_VALUE=$((1 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((3 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "veryhigh" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            fi
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            if [[ $RAM_PRESSURE == "verylow" ]]; then
-                MAX_MOD_VALUE=$((5 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((7 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "low" ]]; then
-                MAX_MOD_VALUE=$((4 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((6 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "mid" ]]; then
-                MAX_MOD_VALUE=$((3 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((5 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "high" ]]; then
-                MAX_MOD_VALUE=$((2 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((4 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE / $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
-            elif [[ $RAM_PRESSURE == "veryhigh" ]]; then
-                MAX_MOD_VALUE=$((1 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE / $MIN_MOD_VALUE))
+            MAX_VALUE=$(( $OPTIMIZER_VALUE * $MAX_MOD_VALUE ))
+            if (( $RAM_PRESSURE_DIFF > 1 )); then
+                MIN_VALUE=$(( $OPTIMIZER_VALUE * $MIN_MOD_VALUE ))
+            else
+                MIN_VALUE=$(( $OPTIMIZER_VALUE / $MIN_MOD_VALUE ))
             fi
         fi
 
-        if [[ $RAM_PRESSURE == "critical" ]]; then
-            if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
-                MAX_MOD_VALUE=$((10 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((5 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
-            else
-                MAX_MOD_VALUE=$((5 + $MAX_LIMIT_MULTIPLIER_MOD_VALUE))
-                MIN_MOD_VALUE=$((2 + $MIN_LIMIT_MULTIPLIER_MOD_VALUE))
-
-                MAX_VALUE=$(($OPTIMIZER_VALUE * $MAX_MOD_VALUE))
-                MIN_VALUE=$(($OPTIMIZER_VALUE * $MIN_MOD_VALUE))
-            fi
+        if [[ $CURRENT_RAM_PRESSURE == "critical" ]]; then
             echo 3 | tee /proc/sys/vm/drop_caches
         fi
 
@@ -290,100 +146,18 @@ change_values(){
         fi
     fi
 
-}
-
-adjust_value()(
-    #VALUE_DIR: Directory where the value is stored
-    VALUE_DIR="$1"
-    #VALUE_BASE_MODIFIER: Default value to increase/decrease (Example: 25)
-    VALUE_BASE_MODIFIER="$2"
-    #THESE VALUES ARE USED LATER IN "change_values()"
-    MAX_LIMIT_MULTIPLIER_MOD_VALUE="$3"
-    MIN_LIMIT_MULTIPLIER_MOD_VALUE="$4"
-
-    CURRENT_VALUE=$(cat $VALUE_DIR)
-
-    #VALUE INITIALITZATION
-    NEW_VALUE=$CURRENT_VALUE
-
-    if [[ $RAM_PRESSURE == "verylow" && $TARGET_RAM_PRESSURE != "verylow" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER))
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER * 2))
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER * 4))
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER * 8))
-        fi
-    elif [[ $RAM_PRESSURE == "low" && $TARGET_RAM_PRESSURE != "low" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER))
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER))
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER * 2))
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER * 4))
-        fi
-    elif [[ $RAM_PRESSURE == "mid" && $TARGET_RAM_PRESSURE != "mid" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER * 2))
-        elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER))
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER))
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER * 2))
-        fi
-    elif [[ $RAM_PRESSURE == "high" && $TARGET_RAM_PRESSURE != "high" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER * 4))
-        elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER * 2))
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER))
-        elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
-            NEW_VALUE=$(($NEW_VALUE - $VALUE_BASE_MODIFIER))
-        fi
-    elif [[ $RAM_PRESSURE == "veryhigh" && $TARGET_RAM_PRESSURE != "veryhigh" ]]; then
-        if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER * 8))
-        elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER * 4))
-        elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER * 2))
-        elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER))
-        fi
-    elif [[ $RAM_PRESSURE == "critical" ]]; then
-        if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER * 16))
-        else
-            NEW_VALUE=$(($NEW_VALUE + $VALUE_BASE_MODIFIER * 8))
-        fi
-    fi
-
-    #echo "NEW_VALUE: $NEW_VALUE"
-    change_values $VALUE_DIR $NEW_VALUE $MAX_LIMIT_MULTIPLIER_MOD_VALUE $MIN_LIMIT_MULTIPLIER_MOD_VALUE
-
 )
 
-cpu_based_base_value()(
-    BASE_VALUE="$1"
+CURRENT_RAM_PRESSURE=$(detect_ram_pressure)
+RAM_PRESSURE_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_pressure_modifier" $CURRENT_RAM_PRESSURE $TARGET_RAM_PRESSURE)
 
-    if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
-        BASE_VALUE=$(($BASE_VALUE * 2))
-    fi
+RAM_CLASS_DIFF_LH=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_class_modifier" "low_to_high")
+RAM_CLASS_DIFF_HL=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_class_modifier" "high_to_low")
 
-    echo $BASE_VALUE
-)
+CPU_MOD_LH=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_class_modifier" "low_to_high")
+CPU_MOD_HL=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_class_modifier" "high_to_low")
 
-#DEFAULT VALUES:
-RAM_PRESSURE="mid"
-
-detect_ram_pressure
 #adjust_value $VALUE_DIR $VALUE_BASE_MODIFIER $MAX_LIMIT_MULTIPLIER_MOD_VALUE $MIN_LIMIT_MULTIPLIER_MOD_VALUE
-adjust_value "/proc/sys/vm/vfs_cache_pressure" $(cpu_based_base_value 25) $(cpu_based_base_value 1) $(cpu_based_base_value 1) &
-adjust_value "/proc/sys/vm/swappiness" $(cpu_based_base_value 10) $(cpu_based_base_value 1) $(cpu_based_base_value 1) &
+change_values "/proc/sys/vm/vfs_cache_pressure" 25 1 1 &
+change_values "/proc/sys/vm/swappiness" 10 1 1 &
 wait

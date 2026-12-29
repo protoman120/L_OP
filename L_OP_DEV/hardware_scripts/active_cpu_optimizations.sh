@@ -119,10 +119,16 @@ adjust_cpu_freq()(
 
     if [[ $CURRENT_CPU_TEMP_CLASS != "critical" ]]; then
         if (( $CPU_TEMP == $TARGET_CPU_TEMP )); then
+
+            WITHIN_TEMP_THRESHOLD="true"
+
             CPU_THREAD_HARDWARE_MOD=0
             TEMP_CLASS_DIFF=0
+
         elif (( $CPU_TEMP <= $TEMP_TARGET_UPPER_3 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_3 )); then
+
             WITHIN_TEMP_THRESHOLD="true"
+
             if (( $CPU_TEMP <= $TEMP_TARGET_UPPER_2 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_2 )); then
                 if (( $CPU_TEMP <= $TEMP_TARGET_UPPER_1 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_1 )); then
                     THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 8 ))
@@ -132,17 +138,23 @@ adjust_cpu_freq()(
             else
                 THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 2 ))
             fi
+
             CPU_THREAD_HARDWARE_MOD=1
             if (( $CPU_TEMP > $TARGET_CPU_TEMP )); then
                 TEMP_CLASS_DIFF=-1
             else
                 TEMP_CLASS_DIFF=1
             fi
-        else
-            CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "high_to_low" $CPU_THREAD)
+            
         fi
-    else
-        CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "high_to_low" $CPU_THREAD)
+    fi
+
+    if [[ $WITHIN_TEMP_THRESHOLD == "false" ]]; then
+        if (( $CPU_TEMP > $TARGET_CPU_TEMP )); then
+            CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "high_to_low" $CPU_THREAD)
+        else
+            CPU_THREAD_HARDWARE_MOD=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_thread_class_modifier" "low_to_high" $CPU_THREAD)
+        fi
     fi
 
     FREQ_MOD=$(( $THREAD_FREQ_BASE_MODIFIER * $CPU_THREAD_HARDWARE_MOD * $TEMP_CLASS_DIFF ))
