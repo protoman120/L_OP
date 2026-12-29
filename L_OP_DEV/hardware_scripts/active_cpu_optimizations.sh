@@ -23,11 +23,14 @@ if (( $TARGET_CPU_TEMP > $VERYHIGH_CPU_TEMP_CLASS )); then
     TARGET_CPU_TEMP=$VERYHIGH_CPU_TEMP_CLASS
 fi
 
-TEMP_TARGET_UPPER_1=$(( $TARGET_CPU_TEMP + 2 ))
-TEMP_TARGET_LOWER_1=$(( $TARGET_CPU_TEMP - 2 ))
+TEMP_TARGET_UPPER_1=$(( $TARGET_CPU_TEMP + 1 ))
+TEMP_TARGET_LOWER_1=$(( $TARGET_CPU_TEMP - 1 ))
 
-TEMP_TARGET_UPPER_2=$(( $TARGET_CPU_TEMP + 5 ))
-TEMP_TARGET_LOWER_2=$(( $TARGET_CPU_TEMP - 5 ))
+TEMP_TARGET_UPPER_2=$(( $TARGET_CPU_TEMP + 3 ))
+TEMP_TARGET_LOWER_2=$(( $TARGET_CPU_TEMP - 3 ))
+
+TEMP_TARGET_UPPER_3=$(( $TARGET_CPU_TEMP + 5 ))
+TEMP_TARGET_LOWER_3=$(( $TARGET_CPU_TEMP - 5 ))
 
 find_cpu_temp(){
     CPU_TEMP=0
@@ -94,6 +97,8 @@ adjust_cpu_freq()(
     CPU_THREAD="$2"
     TEMP_CLASS_DIFF="$3"
 
+    WITHIN_TEMP_THRESHOLD="false"
+
     CPU_THREAD_SAVED_DATA="$SAVED_CPU_THREAD_DATA_FOLDER/$CPU_THREAD/$SAVED_CPU_THREAD_DATA_FILE_NAME"
     source $CPU_THREAD_SAVED_DATA
 
@@ -116,9 +121,14 @@ adjust_cpu_freq()(
         if (( $CPU_TEMP == $TARGET_CPU_TEMP )); then
             CPU_THREAD_HARDWARE_MOD=0
             TEMP_CLASS_DIFF=0
-        elif (( $CPU_TEMP <= $TEMP_TARGET_UPPER_2 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_2 )); then
-            if (( $CPU_TEMP <= $TEMP_TARGET_UPPER_1 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_1 )); then
-                THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 4 ))
+        elif (( $CPU_TEMP <= $TEMP_TARGET_UPPER_3 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_3 )); then
+            WITHIN_TEMP_THRESHOLD="true"
+            if (( $CPU_TEMP <= $TEMP_TARGET_UPPER_2 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_2 )); then
+                if (( $CPU_TEMP <= $TEMP_TARGET_UPPER_1 )) && (( $CPU_TEMP >= $TEMP_TARGET_LOWER_1 )); then
+                    THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 8 ))
+                else
+                    THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 4 ))
+                fi
             else
                 THREAD_FREQ_BASE_MODIFIER=$(( $THREAD_FREQ_BASE_MODIFIER / 2 ))
             fi
@@ -141,13 +151,18 @@ adjust_cpu_freq()(
     NEW_MIN_FREQ=$(( $CURRENT_MIN_FREQ + $FREQ_MOD ))
     NEW_MAX_FREQ=$(( $CURRENT_MAX_FREQ + $FREQ_MOD ))
 
-    if (( $TEMP_CLASS_DIFF < 0 )); then
-        TEMP_CLASS_DIFF=$(( $TEMP_CLASS_DIFF * -1 ))
-        MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ / $TEMP_CLASS_DIFF ))
-        MAX_FREQ_LIMIT=$(( $OPTIMIZER_MAX_FREQ / $TEMP_CLASS_DIFF ))
-    else
-        MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ * $TEMP_CLASS_DIFF ))
+    if [[ $WITHIN_TEMP_THRESHOLD == "true" ]]; then
+        MIN_FREQ_LIMIT=$CPU_THREAD_MIN_FREQ
         MAX_FREQ_LIMIT=$CPU_THREAD_MAX_FREQ
+    else
+        if (( $TEMP_CLASS_DIFF < 0 )); then
+            TEMP_CLASS_DIFF=$(( $TEMP_CLASS_DIFF * -1 ))
+            MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ / $TEMP_CLASS_DIFF ))
+            MAX_FREQ_LIMIT=$(( $OPTIMIZER_MAX_FREQ / $TEMP_CLASS_DIFF ))
+        else
+            MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ * $TEMP_CLASS_DIFF ))
+            MAX_FREQ_LIMIT=$CPU_THREAD_MAX_FREQ
+        fi
     fi
 
     if (( $NEW_MIN_FREQ < $MIN_FREQ_LIMIT )); then
