@@ -95,7 +95,7 @@ change_values()(
         if (( $RAM_PRESSURE_DIFF < 0 )); then
             RAM_PRESSURE_DIFF=$(( $RAM_PRESSURE_DIFF * -1 ))
 
-            NEW_VALUE=$(( $(( $CURRENT_VALUE + $VALUE_BASE_MODIFIER )) * $CPU_MOD_HL ))
+            NEW_VALUE=$(( $CURRENT_VALUE - $(( $VALUE_BASE_MODIFIER * $(( $RAM_PRESSURE_DIFF + $CPU_MOD_HL )) )) ))
 
             MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $RAM_CLASS_DIFF_LH )) ))
             MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $(( $RAM_CLASS_DIFF_LH + $CPU_MOD_HL )) )) ))
@@ -108,7 +108,7 @@ change_values()(
             fi
             MIN_VALUE=$(( $OPTIMIZER_VALUE / $MIN_MOD_VALUE ))
         else
-            NEW_VALUE=$(( $(( $CURRENT_VALUE + $VALUE_BASE_MODIFIER )) * $CPU_MOD_LH ))
+            NEW_VALUE=$(( $CURRENT_VALUE + $(( $VALUE_BASE_MODIFIER * $(( $RAM_PRESSURE_DIFF + $CPU_MOD_LH )) )) ))
 
             MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $(( $RAM_CLASS_DIFF_HL + $CPU_MOD_LH )) )) ))
             MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $RAM_CLASS_DIFF_HL )) ))
@@ -156,6 +156,6 @@ CPU_MOD_LH=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_class_modifier" "low_to_high")
 CPU_MOD_HL=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_class_modifier" "high_to_low")
 
 #adjust_value $VALUE_DIR $VALUE_BASE_MODIFIER $MAX_LIMIT_MULTIPLIER_MOD_VALUE $MIN_LIMIT_MULTIPLIER_MOD_VALUE
-change_values "/proc/sys/vm/vfs_cache_pressure" 25 1 1 &
-change_values "/proc/sys/vm/swappiness" 10 1 1 &
+change_values "/proc/sys/vm/vfs_cache_pressure" 15 1 1 &
+change_values "/proc/sys/vm/swappiness" 5 1 1 &
 wait

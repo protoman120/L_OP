@@ -108,7 +108,7 @@ ram_vfs_cache_pressure_optimization()(
 )
 
 ram_swappiness_optimization()(
-	#USAGE: ram_vfs_cache_pressure_optimization $BASE_VALUE $ZRAM_ACTIVE_MOD $ZSWAP_ACTIVE_MOD
+	#USAGE: ram_swappiness_optimization $BASE_VALUE $ZRAM_ACTIVE_MOD $ZSWAP_ACTIVE_MOD
 
 	BASE_VALUE="$1"
 	ZRAM_ACTIVE_MOD="$2"
@@ -1095,10 +1095,10 @@ ram_disable_swapfiles &
 
 if [[ $OPTIMIZATION_PROFILE != "zram_basic" ]]; then
 	if [[ $OPTIMIZATION_PROFILE == "zram+swap_basic" ]]; then
-		ram_swappiness_optimization 20 10 10 &
+		ram_swappiness_optimization 10 5 5 &
 		ram_vfs_cache_pressure_optimization 15 2 2 2 &
 	else
-		ram_swappiness_optimization 20 10 10 &
+		ram_swappiness_optimization 10 5 5 &
 		ram_vfs_cache_pressure_optimization 15 2 2 2 &
 		if [[ "$CPU_CLASS" == "high" || $OPTIMIZATION_PROFILE == "vm_host" ]]; then
 			if [[ $OPTIMIZATION_PROFILE_USECASE == "server" ]]; then
