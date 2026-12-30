@@ -192,7 +192,7 @@ set_ram_pressure_modifier(){
 	CURRENT_RAM_PRESSURE="$1"
 	TARGET_RAM_PRESSURE="$2"
 
-	if [[ $RAM_PRESSURE == "verylow" && $TARGET_RAM_PRESSURE != "verylow" ]]; then
+	if [[ $CURRENT_RAM_PRESSURE == "verylow" && $TARGET_RAM_PRESSURE != "verylow" ]]; then
         if [[ $TARGET_RAM_PRESSURE == "low" ]]; then
             RAM_RESSURE_MOD=-1
         elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
@@ -202,7 +202,7 @@ set_ram_pressure_modifier(){
         elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
             RAM_RESSURE_MOD=-4
         fi
-    elif [[ $RAM_PRESSURE == "low" && $TARGET_RAM_PRESSURE != "low" ]]; then
+    elif [[ $CURRENT_RAM_PRESSURE == "low" && $TARGET_RAM_PRESSURE != "low" ]]; then
         if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
             RAM_RESSURE_MOD=1
         elif [[ $TARGET_RAM_PRESSURE == "mid" ]]; then
@@ -212,7 +212,7 @@ set_ram_pressure_modifier(){
         elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
             RAM_RESSURE_MOD=-3
         fi
-    elif [[ $RAM_PRESSURE == "mid" && $TARGET_RAM_PRESSURE != "mid" ]]; then
+    elif [[ $CURRENT_RAM_PRESSURE == "mid" && $TARGET_RAM_PRESSURE != "mid" ]]; then
         if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
             RAM_RESSURE_MOD=2
         elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
@@ -222,7 +222,7 @@ set_ram_pressure_modifier(){
         elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
             RAM_RESSURE_MOD=-2
         fi
-    elif [[ $RAM_PRESSURE == "high" && $TARGET_RAM_PRESSURE != "high" ]]; then
+    elif [[ $CURRENT_RAM_PRESSURE == "high" && $TARGET_RAM_PRESSURE != "high" ]]; then
         if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
             RAM_RESSURE_MOD=3
         elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then
@@ -232,7 +232,7 @@ set_ram_pressure_modifier(){
         elif [[ $TARGET_RAM_PRESSURE == "veryhigh" ]]; then
             RAM_RESSURE_MOD=-1
         fi
-    elif [[ $RAM_PRESSURE == "veryhigh" && $TARGET_RAM_PRESSURE != "veryhigh" ]]; then
+    elif [[ $CURRENT_RAM_PRESSURE == "veryhigh" && $TARGET_RAM_PRESSURE != "veryhigh" ]]; then
         if [[ $TARGET_RAM_PRESSURE == "verylow" ]]; then
             RAM_RESSURE_MOD=4
         elif [[ $TARGET_RAM_PRESSURE == "low" ]]; then

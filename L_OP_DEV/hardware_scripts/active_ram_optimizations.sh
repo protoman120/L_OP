@@ -97,8 +97,8 @@ change_values()(
 
             NEW_VALUE=$(( $(( $CURRENT_VALUE + $VALUE_BASE_MODIFIER )) * $CPU_MOD_HL ))
 
-            MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF * $RAM_CLASS_DIFF_LH )) ))
-            MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF * $(( $RAM_CLASS_DIFF_LH + $CPU_MOD_HL )) )) ))
+            MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $RAM_CLASS_DIFF_LH )) ))
+            MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $(( $RAM_CLASS_DIFF_LH + $CPU_MOD_HL )) )) ))
 
             #NOTE: $RAM_PRESSURE_DIFF IS NO LONGER A NEGATIVE VALUE HERE
             if (( $RAM_PRESSURE_DIFF > 1 )); then
@@ -110,8 +110,8 @@ change_values()(
         else
             NEW_VALUE=$(( $(( $CURRENT_VALUE + $VALUE_BASE_MODIFIER )) * $CPU_MOD_LH ))
 
-            MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF * $(( $RAM_CLASS_DIFF_HL + $CPU_MOD_LH )) )) ))
-            MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF * $RAM_CLASS_DIFF_HL )) ))
+            MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $(( $RAM_CLASS_DIFF_HL + $CPU_MOD_LH )) )) ))
+            MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $RAM_CLASS_DIFF_HL )) ))
 
             MAX_VALUE=$(( $OPTIMIZER_VALUE * $MAX_MOD_VALUE ))
             if (( $RAM_PRESSURE_DIFF > 1 )); then
@@ -125,9 +125,7 @@ change_values()(
             echo 3 | tee /proc/sys/vm/drop_caches
         fi
 
-        if [[ $OPTIMIZATION_PROFILE_USECASE == "gaming" ]]; then
-            NEW_VALUE=$MAX_VALUE
-        elif (($NEW_VALUE > $MAX_VALUE)); then
+        if (($NEW_VALUE > $MAX_VALUE)); then
             NEW_VALUE=$MAX_VALUE
         elif (($NEW_VALUE < $MIN_VALUE)); then
             NEW_VALUE=$MIN_VALUE
