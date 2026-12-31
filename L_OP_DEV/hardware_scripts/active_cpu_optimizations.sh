@@ -168,9 +168,9 @@ adjust_cpu_freq()(
         MAX_FREQ_LIMIT=$CPU_THREAD_MAX_FREQ
     else
         if (( $TEMP_CLASS_DIFF < 0 )); then
-            TEMP_CLASS_DIFF=$(( $TEMP_CLASS_DIFF * -1 ))
-            MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ / $TEMP_CLASS_DIFF ))
-            MAX_FREQ_LIMIT=$(( $OPTIMIZER_MAX_FREQ / $TEMP_CLASS_DIFF ))
+            TEMP_CLASS_DIFF_MOD=$(( $TEMP_CLASS_DIFF * -1 ))
+            MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ / $TEMP_CLASS_DIFF_MOD ))
+            MAX_FREQ_LIMIT=$(( $OPTIMIZER_MAX_FREQ / $TEMP_CLASS_DIFF_MOD ))
         else
             MIN_FREQ_LIMIT=$(( $OPTIMIZER_MIN_FREQ * $TEMP_CLASS_DIFF ))
             MAX_FREQ_LIMIT=$CPU_THREAD_MAX_FREQ
@@ -201,13 +201,24 @@ adjust_cpu_freq()(
         NEW_MAX_FREQ=$CPU_THREAD_MAX_FREQ
     fi
 
-    if (( $NEW_MIN_FREQ != $CURRENT_MIN_FREQ )); then
-        echo $NEW_MIN_FREQ | tee $CPU_THREAD_DIR/cpufreq/scaling_min_freq
+    if (( $TEMP_CLASS_DIFF < 0 )); then
+        if (( $NEW_MIN_FREQ != $CURRENT_MIN_FREQ )); then
+            echo $NEW_MIN_FREQ | tee $CPU_THREAD_DIR/cpufreq/scaling_min_freq
+        fi
+
+        if (( $NEW_MAX_FREQ != $CURRENT_MAX_FREQ )); then
+            echo $NEW_MAX_FREQ | tee $CPU_THREAD_DIR/cpufreq/scaling_max_freq
+        fi
+    else
+        if (( $NEW_MAX_FREQ != $CURRENT_MAX_FREQ )); then
+            echo $NEW_MAX_FREQ | tee $CPU_THREAD_DIR/cpufreq/scaling_max_freq
+        fi
+
+        if (( $NEW_MIN_FREQ != $CURRENT_MIN_FREQ )); then
+            echo $NEW_MIN_FREQ | tee $CPU_THREAD_DIR/cpufreq/scaling_min_freq
+        fi
     fi
 
-    if (( $NEW_MAX_FREQ != $CURRENT_MAX_FREQ )); then
-	    echo $NEW_MAX_FREQ | tee $CPU_THREAD_DIR/cpufreq/scaling_max_freq
-    fi
 )
 
 CPU_TEMP=$(find_cpu_temp)
