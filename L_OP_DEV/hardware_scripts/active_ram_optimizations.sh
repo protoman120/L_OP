@@ -15,54 +15,6 @@ source $SAVED_BOOTLOADER_DATA
 CURRENT_VALUE=-1
 OPTIMIZER_VALUE=-1
 
-detect_ram_pressure(){
-    
-    AVAILABLE_RAM_KB=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
-    #echo "AVAILABLE_RAM_KB: $AVAILABLE_RAM_KB"
-    AVAILABLE_RAM_MB=$((AVAILABLE_RAM_KB / 1024))
-    #echo "AVAILABLE_RAM_MB: $AVAILABLE_RAM_MB"
-    AVAILABLE_RAM_GB=$((AVAILABLE_RAM_KB / 1024 / 1024))
-    #echo "AVAILABLE_RAM_GB: $AVAILABLE_RAM_GB"
-
-    TOTAL_RAM_KB=$RAM_KB
-    #echo "TOTAL_RAM_KB: $TOTAL_RAM_KB"
-
-    AVAILABLE_RAM_PERCENTAGE=$((AVAILABLE_RAM_KB * 100 / TOTAL_RAM_KB))
-    #echo "AVAILABLE_RAM_PERCENTAGE: $AVAILABLE_RAM_PERCENTAGE"
-
-    if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
-        if (( $AVAILABLE_RAM_PERCENTAGE <= 10 )); then
-            CURRENT_RAM_PRESSURE="critical"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 20 )); then
-            CURRENT_RAM_PRESSURE="veryhigh"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 40 )); then
-            CURRENT_RAM_PRESSURE="high"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 60 )); then
-            CURRENT_RAM_PRESSURE="mid"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 80 )); then
-            CURRENT_RAM_PRESSURE="low"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
-            CURRENT_RAM_PRESSURE="verylow"
-        fi
-    else
-        if (( $AVAILABLE_RAM_PERCENTAGE <= 5 )); then
-            CURRENT_RAM_PRESSURE="critical"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 15 )); then
-            CURRENT_RAM_PRESSURE="veryhigh"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 35 )); then
-            CURRENT_RAM_PRESSURE="high"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 65 )); then
-            CURRENT_RAM_PRESSURE="mid"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 85 )); then
-            CURRENT_RAM_PRESSURE="low"
-        elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
-            CURRENT_RAM_PRESSURE="verylow"
-        fi
-    fi
-
-    echo $CURRENT_RAM_PRESSURE
-}
-
 change_values()(
 
     #VALUE_DIR: Directory where the value is stored
@@ -95,7 +47,12 @@ change_values()(
         if (( $RAM_PRESSURE_DIFF < 0 )); then
             RAM_PRESSURE_DIFF=$(( $RAM_PRESSURE_DIFF * -1 ))
 
-            NEW_VALUE=$(( $CURRENT_VALUE - $(( $VALUE_BASE_MODIFIER * $(( $RAM_PRESSURE_DIFF + $CPU_CLASS_DIFF_HL )) )) ))
+            if (( $CPU_TEMP_CLASS_DIFF < 0 )); then
+                CPU_TEMP_CLASS_DIFF_MOD=$(( $CPU_TEMP_CLASS_DIFF * -1 ))
+                NEW_VALUE=$(( $CURRENT_VALUE - $(( $VALUE_BASE_MODIFIER * $(( $RAM_PRESSURE_DIFF + $CPU_CLASS_DIFF_HL + $CPU_TEMP_CLASS_DIFF_MOD )) )) ))
+            else
+                NEW_VALUE=$(( $CURRENT_VALUE - $(( $VALUE_BASE_MODIFIER * $(( $RAM_PRESSURE_DIFF + $CPU_CLASS_DIFF_HL )) )) ))
+            fi
 
             MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $RAM_CLASS_DIFF_LH )) ))
             MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $(( $RAM_CLASS_DIFF_LH + $CPU_CLASS_DIFF_HL )) )) ))
@@ -108,7 +65,11 @@ change_values()(
             fi
             MIN_VALUE=$(( $OPTIMIZER_VALUE / $MIN_MOD_VALUE ))
         else
-            NEW_VALUE=$(( $CURRENT_VALUE + $(( $VALUE_BASE_MODIFIER * $(( $RAM_PRESSURE_DIFF + $CPU_CLASS_DIFF_LH )) )) ))
+            if (( $CPU_TEMP_CLASS_DIFF > 0 )); then
+                NEW_VALUE=$(( $CURRENT_VALUE + $(( $VALUE_BASE_MODIFIER * $(( $RAM_PRESSURE_DIFF + $CPU_CLASS_DIFF_LH + $CPU_TEMP_CLASS_DIFF )) )) ))
+            else
+                NEW_VALUE=$(( $CURRENT_VALUE + $(( $VALUE_BASE_MODIFIER * $(( $RAM_PRESSURE_DIFF + $CPU_CLASS_DIFF_LH )) )) ))
+            fi
 
             MAX_MOD_VALUE=$(( $MAX_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $(( $RAM_CLASS_DIFF_HL + $CPU_CLASS_DIFF_LH )) )) ))
             MIN_MOD_VALUE=$(( $MIN_LIMIT_MULTIPLIER_MOD_VALUE + $(( $RAM_PRESSURE_DIFF + $RAM_CLASS_DIFF_HL )) ))
@@ -146,8 +107,10 @@ change_values()(
 
 )
 
-CURRENT_RAM_PRESSURE=$(detect_ram_pressure)
-RAM_PRESSURE_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_pressure_modifier" $CURRENT_RAM_PRESSURE $TARGET_RAM_PRESSURE)
+CURRENT_RAM_PRESSURE="$1"
+RAM_PRESSURE_DIFF="$2"
+
+CPU_TEMP_CLASS_DIFF="$3"
 
 RAM_CLASS_DIFF_LH=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_class_modifier" "low_to_high")
 RAM_CLASS_DIFF_HL=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_class_modifier" "high_to_low")

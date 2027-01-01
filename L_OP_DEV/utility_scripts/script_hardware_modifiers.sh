@@ -1,6 +1,31 @@
 #!/bin/bash
 
 ##################################################################
+#VARIABLE INITIALIZATION
+##################################################################
+
+#CPU:
+CPU_TEMP=0
+#TARGET_CPU_TEMP -> SET BY USER IN $SAVED_OPTIMIZATION_GOALS
+#CRITICAL_CPU_TEMP -> SET BY USER IN $SAVED_OPTIMIZATION_GOALS
+
+CRITICAL_CPU_TEMP_CLASS=0
+VERYHIGH_CPU_TEMP_CLASS=0
+HIGH_CPU_TEMP_CLASS=0
+MID_CPU_TEMP_CLASS=0
+LOW_CPU_TEMP_CLASS=0
+VERYLOW_CPU_TEMP_CLASS=0
+
+TEMP_TARGET_UPPER_1=0
+TEMP_TARGET_LOWER_1=0
+
+TEMP_TARGET_UPPER_2=0
+TEMP_TARGET_LOWER_2=0
+
+TEMP_TARGET_UPPER_3=0
+TEMP_TARGET_LOWER_3=0
+
+##################################################################
 #IMPORTANT: SCRIPT DIRS SETUP (OPTIMIZATIONS)
 source ./utility_scripts/script_directories.sh
 source $SAVED_OPTIMIZATION_GOALS
@@ -12,6 +37,132 @@ source $SAVED_OS_DATA
 source $SAVED_DE_DATA
 source $SAVED_BOOTLOADER_DATA
 ##################################################################
+
+
+##################################################################
+#CPU FUNCTIONS
+##################################################################
+
+##############################
+#CPU DATA
+##############################
+
+set_cpu_temp_class(){
+    check_cpu_temp_vars
+
+	CRITICAL_CPU_TEMP_CLASS=$CRITICAL_CPU_TEMP
+	VERYHIGH_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 5 ))
+	HIGH_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 10 ))
+	MID_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 20 ))
+	LOW_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 25 ))
+	VERYLOW_CPU_TEMP_CLASS=$(( $CRITICAL_CPU_TEMP_CLASS - 30 ))
+
+}
+
+find_cpu_temp(){
+    for HWMON_FOLDER in /sys/class/hwmon/hwmon*; do
+        HWMON_NAME=$(cat "$HWMON_FOLDER/name")
+        if [[ $HWMON_NAME == "coretemp" || $HWMON_NAME == "k10temp" ]]; then
+            for CPU_TEMP_FILE in $HWMON_FOLDER/temp*_input; do
+                FOUND_CPU_TEMP=$(( $(cat "$CPU_TEMP_FILE") / 1000 ))
+                if (( $FOUND_CPU_TEMP > $CPU_TEMP )); then
+                    CPU_TEMP=$FOUND_CPU_TEMP
+                fi
+            done
+        fi
+    done
+    echo $CPU_TEMP
+}
+
+find_current_cpu_temp_class(){
+	CPU_TEMP="$1"
+    check_cpu_temp_vars
+	set_cpu_temp_class
+
+    if (( $CPU_TEMP <= 0 )) || [[ $CPU_TEMP == "" ]]; then
+		CPU_TEMP=$(find_cpu_temp)
+	fi
+
+    if (( $CPU_TEMP >= $CRITICAL_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="critical"
+    elif (( $CPU_TEMP >= $VERYHIGH_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="veryhigh"
+    elif (( $CPU_TEMP >= $HIGH_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="high"
+    elif (( $CPU_TEMP >= $MID_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="mid"
+    elif (( $CPU_TEMP >= $LOW_CPU_TEMP_CLASS )); then
+        CURRENT_CPU_TEMP_CLASS="low"
+    else
+        CURRENT_CPU_TEMP_CLASS="verylow"
+    fi
+
+    echo $CURRENT_CPU_TEMP_CLASS
+}
+
+find_target_cpu_temp_class(){
+    check_cpu_temp_vars
+	set_cpu_temp_class
+
+    if (( $TARGET_CPU_TEMP >= $CRITICAL_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="critical"
+    elif (( $TARGET_CPU_TEMP >= $VERYHIGH_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="veryhigh"
+    elif (( $TARGET_CPU_TEMP >= $HIGH_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="high"
+    elif (( $TARGET_CPU_TEMP >= $MID_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="mid"
+    elif (( $TARGET_CPU_TEMP >= $LOW_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP_CLASS="low"
+    else
+        TARGET_CPU_TEMP_CLASS="verylow"
+    fi
+
+    echo $TARGET_CPU_TEMP_CLASS
+}
+
+check_cpu_temp_vars(){
+
+    if (( $CRITICAL_CPU_TEMP <= 0 )) || [[ $CRITICAL_CPU_TEMP == "" ]]; then
+        CRITICAL_CPU_TEMP=80
+        echo "ERROR: INVALID CRITICAL_CPU_TEMP VALUE, USING DEFAULT: $CRITICAL_CPU_TEMP C"
+    fi 
+
+    if (( $TARGET_CPU_TEMP <= 0 )) || [[ $TARGET_CPU_TEMP == "" ]]; then
+        TARGET_CPU_TEMP=60
+        echo "ERROR: INVALID TARGET_CPU_TEMP VALUE, USING DEFAULT: $CRITICAL_CPU_TEMP C"
+    fi
+
+}
+
+fix_target_cpu_temp(){
+	set_cpu_temp_class
+
+    if (( $TARGET_CPU_TEMP >= $CRITICAL_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP=$VERYHIGH_CPU_TEMP_CLASS
+    elif (( $TARGET_CPU_TEMP >= $VERYHIGH_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP=$HIGH_CPU_TEMP_CLASS
+    elif (( $TARGET_CPU_TEMP >= $HIGH_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP=$MID_CPU_TEMP_CLASS
+    elif (( $TARGET_CPU_TEMP >= $MID_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP=$LOW_CPU_TEMP_CLASS
+    elif (( $TARGET_CPU_TEMP >= $LOW_CPU_TEMP_CLASS )); then
+        TARGET_CPU_TEMP=$VERYLOW_CPU_TEMP_CLASS
+    else
+        TARGET_CPU_TEMP=$MID_CPU_TEMP_CLASS
+    fi
+
+}
+
+fix_target_cpu_temp_class(){
+	set_cpu_temp_class
+    TARGET_CPU_TEMP="$1"
+    echo $(find_target_cpu_temp_class)
+}
+
+##############################
+#CPU MODIFIERS
+##############################
 
 set_cpu_class_modifier(){
 	CPU_CLASS_MOD_MODE="$1"
@@ -150,6 +301,57 @@ set_cpu_temp_class_modifier(){
 	echo $CPU_TEMP_CLASS_MOD
 }
 
+##################################################################
+#RAM FUNCTIONS
+##################################################################
+
+##############################
+#RAM DATA
+##############################
+
+detect_current_ram_pressure(){
+    
+    AVAILABLE_RAM_KB=$(awk '/^MemAvailable:/ {print $2}' /proc/meminfo)
+    TOTAL_RAM_KB=$RAM_KB
+    AVAILABLE_RAM_PERCENTAGE=$((AVAILABLE_RAM_KB * 100 / TOTAL_RAM_KB))
+
+    if [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
+        if (( $AVAILABLE_RAM_PERCENTAGE <= 10 )); then
+            CURRENT_RAM_PRESSURE="critical"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 20 )); then
+            CURRENT_RAM_PRESSURE="veryhigh"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 40 )); then
+            CURRENT_RAM_PRESSURE="high"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 60 )); then
+            CURRENT_RAM_PRESSURE="mid"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 80 )); then
+            CURRENT_RAM_PRESSURE="low"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
+            CURRENT_RAM_PRESSURE="verylow"
+        fi
+    else
+        if (( $AVAILABLE_RAM_PERCENTAGE <= 5 )); then
+            CURRENT_RAM_PRESSURE="critical"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 15 )); then
+            CURRENT_RAM_PRESSURE="veryhigh"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 35 )); then
+            CURRENT_RAM_PRESSURE="high"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 65 )); then
+            CURRENT_RAM_PRESSURE="mid"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 85 )); then
+            CURRENT_RAM_PRESSURE="low"
+        elif (( $AVAILABLE_RAM_PERCENTAGE <= 100 )); then
+            CURRENT_RAM_PRESSURE="verylow"
+        fi
+    fi
+
+    echo $CURRENT_RAM_PRESSURE
+}
+
+##############################
+#RAM MODIFIERS
+##############################
+
 set_ram_class_modifier(){
 	RAM_CLASS_MOD_MODE="$1"
 
@@ -242,7 +444,7 @@ set_ram_pressure_modifier(){
         elif [[ $TARGET_RAM_PRESSURE == "high" ]]; then
             RAM_RESSURE_MOD=1
         fi
-    elif [[ $RAM_PRESSURE == "critical" ]]; then
+    elif [[ $CURRENT_RAM_PRESSURE == "critical" ]]; then
         RAM_RESSURE_MOD=10
 	else
 		RAM_RESSURE_MOD=0
@@ -250,6 +452,10 @@ set_ram_pressure_modifier(){
 
 	echo $RAM_RESSURE_MOD
 }
+
+##################################################################
+#STORAGE FUNCTIONS
+##################################################################
 
 set_storage_device_modifier(){
 	STORAGE_DEVICE_MOD_MODE="$1"
@@ -286,7 +492,41 @@ set_storage_device_modifier(){
 }
 
 
-if [[ "$1" == "set_cpu_class_modifier" ]]; then
+##################################################################
+#CPU SCRIPT ARGS
+##################################################################
+
+##############################
+#CPU DATA ARGS
+##############################
+
+if [[ "$1" == "find_cpu_temp" ]]; then
+
+	echo $(find_cpu_temp)
+
+elif [[ "$1" == "find_current_cpu_temp_class" ]]; then
+
+	CPU_TEMP="$2"
+	echo $(find_current_cpu_temp_class $CPU_TEMP)
+
+elif [[ "$1" == "find_target_cpu_temp_class" ]]; then
+
+    echo $(find_target_cpu_temp_class)
+
+elif [[ "$1" == "fix_target_cpu_temp" ]]; then
+
+    echo $(fix_target_cpu_temp)
+
+elif [[ "$1" == "fix_target_cpu_temp_class" ]]; then
+
+    TARGET_CPU_TEMP="$2"
+    echo $(fix_target_cpu_temp_class $TARGET_CPU_TEMP)
+
+##############################
+#CPU MODIFIER ARGS
+##############################
+
+elif [[ "$1" == "set_cpu_class_modifier" ]]; then
 
     CPU_CLASS_MOD_MODE="$2"
     echo $(set_cpu_class_modifier $CPU_CLASS_MOD_MODE)
@@ -303,6 +543,22 @@ elif [[ "$1" == "set_cpu_temp_class_modifier" ]]; then
 	TARGET_CPU_TEMP_CLASS="$3"
 	echo $(set_cpu_temp_class_modifier $CURRENT_CPU_TEMP_CLASS $TARGET_CPU_TEMP_CLASS)
 
+##################################################################
+#RAM SCRIPT ARGS
+##################################################################
+
+##############################
+#RAM DATA ARGS
+##############################
+
+elif [[ "$1" == "detect_current_ram_pressure" ]]; then
+
+    echo $(detect_current_ram_pressure)
+
+##############################
+#RAM MODIFIER ARGS
+##############################
+
 elif [[ "$1" == "set_ram_class_modifier" ]]; then
 
     RAM_CLASS_MOD_MODE="$2"
@@ -313,6 +569,10 @@ elif [[ "$1" == "set_ram_pressure_modifier" ]]; then
     CURRENT_RAM_PRESSURE="$2"
 	TARGET_RAM_PRESSURE="$3"
     echo $(set_ram_pressure_modifier $CURRENT_RAM_PRESSURE $TARGET_RAM_PRESSURE)
+
+##################################################################
+#STORAGE SCRIPT ARGS
+##################################################################
 
 elif [[ "$1" == "set_storage_device_modifier" ]]; then
 
