@@ -120,7 +120,10 @@ RAM_CLASS_DIFF_HL=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_class_modifier" "high_to
 CPU_CLASS_DIFF_LH=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_class_modifier" "low_to_high")
 CPU_CLASS_DIFF_HL=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_class_modifier" "high_to_low")
 
+VFS_CACHE_PRESSURE_BASE_VAL=$(( 2 * $CPU_CLASS_DIFF_LH * $CPU_CLASS_DIFF_HL ))
+SWAPPINESS_BASE_VAL=$(( 1 * $CPU_CLASS_DIFF_LH * $CPU_CLASS_DIFF_HL ))
+
 #adjust_value $VALUE_DIR $VALUE_BASE_MODIFIER $MAX_LIMIT_MULTIPLIER_MOD_VALUE $MIN_LIMIT_MULTIPLIER_MOD_VALUE
-change_values "/proc/sys/vm/vfs_cache_pressure" 15 1 1 &
-change_values "/proc/sys/vm/swappiness" 5 1 1 &
+change_values "/proc/sys/vm/vfs_cache_pressure" $VFS_CACHE_PRESSURE_BASE_VAL 1 1 &
+change_values "/proc/sys/vm/swappiness" $SWAPPINESS_BASE_VAL 1 1 &
 wait

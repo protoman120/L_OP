@@ -178,7 +178,7 @@ setup_active_optimizations(){
         ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
     fi
 
-    if [[ $OPTIMIZATION_STORAGE_ENABLED == "enabled" ]]; then
+    if [[ $OPTIMIZATION_STORAGE_ENABLED == "enabled" ]] && [[ $OPTIMIZATION_PROFILE_USECASE == "server" || $OPTIMIZATION_PROFILE_USECASE == "server" || $CPU_CLASS != "verylow" || $CPU_CLASS != "low" ]]; then
         ACTIVE_STORAGE_OPTIMIZATION_ENABLED="enabled"
     else
         ACTIVE_STORAGE_OPTIMIZATION_ENABLED="disabled"
