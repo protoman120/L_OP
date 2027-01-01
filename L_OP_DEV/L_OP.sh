@@ -133,7 +133,7 @@ script_system_user_software_optimizations(){
 setup_active_optimizations(){
 
     if [[ $OPTIMIZATION_PROFILE_USECASE == "gaming" ]]; then
-        if [[ $RAM_CLASS == "high" || $RAM_CLASS == "veryhigh" ]]; then
+        if [[ $RAM_CLASS == "mid" || $RAM_CLASS == "high" || $RAM_CLASS == "veryhigh" ]]; then
             if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
                 TARGET_RAM_PRESSURE="mid"
             else
@@ -142,6 +142,8 @@ setup_active_optimizations(){
         else
             if [[ $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
                 TARGET_RAM_PRESSURE="low"
+            elif [[ $CPU_CLASS == "verylow" || $CPU_CLASS == "low" ]] && [[ $RAM_CLASS == "verylow" || $RAM_CLASS == "low" ]]; then
+                TARGET_RAM_PRESSURE="high"
             else
                 TARGET_RAM_PRESSURE="mid"
             fi
@@ -166,7 +168,7 @@ setup_active_optimizations(){
 
     ACTIVE_OPTIMIZATIONS="enabled"
 
-    if [[ $OPTIMIZATION_CPU_ENABLED == "enabled" ]]; then
+    if [[ $OPTIMIZATION_CPU_ENABLED == "enabled" && $SYSTEM_VM != "true" ]]; then
         ACTIVE_CPU_OPTIMIZATION_ENABLED="enabled"
     else
         ACTIVE_CPU_OPTIMIZATION_ENABLED="disabled"
@@ -178,7 +180,7 @@ setup_active_optimizations(){
         ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
     fi
 
-    if [[ $OPTIMIZATION_STORAGE_ENABLED == "enabled" ]] && [[ $OPTIMIZATION_PROFILE_USECASE == "server" || $OPTIMIZATION_PROFILE_USECASE == "server" || $CPU_CLASS == "mid" || $CPU_CLASS == "high" ]]; then
+    if [[ $OPTIMIZATION_STORAGE_ENABLED == "enabled" && $SYSTEM_VM != "true" ]]; then
         ACTIVE_STORAGE_OPTIMIZATION_ENABLED="enabled"
     else
         ACTIVE_STORAGE_OPTIMIZATION_ENABLED="disabled"
@@ -1047,81 +1049,17 @@ elif [[ "$@" == "apply_user_optimizations" ]]; then
         fi
         wait
 
-        if [[ $CPU_CLASS == "verylow" ]]; then
-            sleep 5
-        elif [[ $CPU_CLASS == "low" ]]; then
-            sleep 4
+        if [[ $CPU_CLASS == "high" ]]; then
+            sleep 1
         elif [[ $CPU_CLASS == "mid" ]]; then
             sleep 2
-        else
-            sleep 1
-        fi
-    done
-
-elif [[ "$@" == "apply_active_optimizations" ]]; then
-
-    ##################################################################
-    #IMPORTANT: SCRIPT DIRS SETUP
-    source ./utility_scripts/script_directories.sh
-    source $SAVED_OPTIMIZATION_GOALS
-    source $SAVED_CPU_DATA
-    source $SAVED_OS_DATA
-    ##################################################################
-
-    if [[ $ACTIVE_OPTIMIZATIONS == "enabled" ]]; then
-        #VARIABLE INITIALIZATION
-        CPU_TEMP=0
-        CURRENT_CPU_TEMP_CLASS=""
-        TARGET_CPU_TEMP_CLASS=""
-        CPU_TEMP_CLASS_DIFF=0
-
-        CURRENT_RAM_PRESSURE=0
-        RAM_PRESSURE_DIFF=0
-        
-        if [[ $SYSTEM_VM == "false" ]]; then
-            if [[ $ACTIVE_CPU_OPTIMIZATION_ENABLED == "enabled" ]]; then
-                CPU_TEMP=$($SCRIPT_HARDWARE_MODIFIERS "find_cpu_temp")
-                CURRENT_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "find_current_cpu_temp_class" $CPU_TEMP)
-                TARGET_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "find_target_cpu_temp_class")
-
-                if [[ $TARGET_CPU_TEMP_CLASS == "critical" ]]; then
-                    TARGET_CPU_TEMP=$($SCRIPT_HARDWARE_MODIFIERS "fix_target_cpu_temp")
-                    TARGET_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "fix_target_cpu_temp_class" $TARGET_CPU_TEMP)
-                fi
-
-                CPU_TEMP_CLASS_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_temp_class_modifier" $CURRENT_CPU_TEMP_CLASS $TARGET_CPU_TEMP_CLASS)
-            fi
-        fi
-
-        if [[ $ACTIVE_RAM_OPTIMIZATION_ENABLED == "enabled" ]]; then
-            CURRENT_RAM_PRESSURE=$($SCRIPT_HARDWARE_MODIFIERS "detect_current_ram_pressure")
-            RAM_PRESSURE_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_pressure_modifier" $CURRENT_RAM_PRESSURE $TARGET_RAM_PRESSURE)
-
-            $ACTIVE_RAM_OPTIMIZATIONS $CURRENT_RAM_PRESSURE $RAM_PRESSURE_DIFF $CPU_TEMP_CLASS_DIFF &
-        fi
-
-        if [[ $SYSTEM_VM == "false" ]]; then
-            if [[ $ACTIVE_CPU_OPTIMIZATION_ENABLED == "enabled" ]]; then
-                $ACTIVE_CPU_OPTIMIZATIONS $CPU_TEMP $CURRENT_CPU_TEMP_CLASS $TARGET_CPU_TEMP_CLASS $CPU_TEMP_CLASS_DIFF $RAM_PRESSURE_DIFF &
-            fi
-            if [[ $ACTIVE_STORAGE_OPTIMIZATION_ENABLED == "enabled" ]]; then
-                $ACTIVE_STORAGE_OPTIMIZATIONS &
-            fi
-        fi
-        wait
-
-        if [[ $CPU_CLASS == "verylow" ]]; then
-            sleep 3
         elif [[ $CPU_CLASS == "low" ]]; then
-            sleep 2
+            sleep 4
         else
-            sleep 1
+            sleep 5
         fi
 
-    else
-        sleep 100000
-    fi
-    #+1 second from systemd service
+    done
 
 else
 
