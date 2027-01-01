@@ -293,7 +293,7 @@ set_cpu_temp_class_modifier(){
             CPU_TEMP_CLASS_MOD=-1
         fi
 	elif [[ $CURRENT_CPU_TEMP_CLASS == "critical" ]]; then
-		CPU_TEMP_CLASS_MOD=-5
+		CPU_TEMP_CLASS_MOD=-10
 	else
 		CPU_TEMP_CLASS_MOD=0
     fi

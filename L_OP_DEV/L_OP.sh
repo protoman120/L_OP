@@ -165,7 +165,24 @@ setup_active_optimizations(){
     fi
 
     ACTIVE_OPTIMIZATIONS="enabled"
-    ACTIVE_RAM_OPTIMIZATION_ENABLED="enabled"
+
+    if [[ $OPTIMIZATION_CPU_ENABLED == "enabled" ]]; then
+        ACTIVE_CPU_OPTIMIZATION_ENABLED="enabled"
+    else
+        ACTIVE_CPU_OPTIMIZATION_ENABLED="disabled"
+    fi
+
+    if [[ $OPTIMIZATION_RAM_ENABLED == "enabled" ]]; then
+        ACTIVE_RAM_OPTIMIZATION_ENABLED="enabled"
+    else
+        ACTIVE_RAM_OPTIMIZATION_ENABLED="disabled"
+    fi
+
+    if [[ $OPTIMIZATION_STORAGE_ENABLED == "enabled" ]]; then
+        ACTIVE_STORAGE_OPTIMIZATION_ENABLED="enabled"
+    else
+        ACTIVE_STORAGE_OPTIMIZATION_ENABLED="disabled"
+    fi
     
 }
 
@@ -308,6 +325,7 @@ profile_save_optimization_goals() {
         CRITICAL_CPU_TEMP=$(printf '%q' "$CRITICAL_CPU_TEMP")
         ACTIVE_RAM_OPTIMIZATION_ENABLED=$(printf '%q' "$ACTIVE_RAM_OPTIMIZATION_ENABLED")
         TARGET_RAM_PRESSURE=$(printf '%q' "$TARGET_RAM_PRESSURE")
+        ACTIVE_STORAGE_OPTIMIZATION_ENABLED=$(printf '%q' "$ACTIVE_STORAGE_OPTIMIZATION_ENABLED")
 EOF
 
 }
@@ -996,7 +1014,7 @@ elif [[ "$@" == "apply_active_optimizations" ]]; then
     source $SAVED_CPU_DATA
     source $SAVED_OS_DATA
     ##################################################################
-    
+
     if [[ $ACTIVE_OPTIMIZATIONS == "enabled" ]]; then
         #VARIABLE INITIALIZATION
         CPU_TEMP=0
@@ -1008,25 +1026,34 @@ elif [[ "$@" == "apply_active_optimizations" ]]; then
         RAM_PRESSURE_DIFF=0
         
         if [[ $SYSTEM_VM == "false" ]]; then
-            CPU_TEMP=$($SCRIPT_HARDWARE_MODIFIERS "find_cpu_temp")
-            CURRENT_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "find_current_cpu_temp_class" $CPU_TEMP)
-            TARGET_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "find_target_cpu_temp_class")
+            if [[ $ACTIVE_CPU_OPTIMIZATION_ENABLED == "enabled" ]]; then
+                CPU_TEMP=$($SCRIPT_HARDWARE_MODIFIERS "find_cpu_temp")
+                CURRENT_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "find_current_cpu_temp_class" $CPU_TEMP)
+                TARGET_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "find_target_cpu_temp_class")
 
-            if [[ $TARGET_CPU_TEMP_CLASS == "critical" ]]; then
-                TARGET_CPU_TEMP=$($SCRIPT_HARDWARE_MODIFIERS "fix_target_cpu_temp")
-                TARGET_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "fix_target_cpu_temp_class" $TARGET_CPU_TEMP)
+                if [[ $TARGET_CPU_TEMP_CLASS == "critical" ]]; then
+                    TARGET_CPU_TEMP=$($SCRIPT_HARDWARE_MODIFIERS "fix_target_cpu_temp")
+                    TARGET_CPU_TEMP_CLASS=$($SCRIPT_HARDWARE_MODIFIERS "fix_target_cpu_temp_class" $TARGET_CPU_TEMP)
+                fi
+
+                CPU_TEMP_CLASS_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_temp_class_modifier" $CURRENT_CPU_TEMP_CLASS $TARGET_CPU_TEMP_CLASS)
             fi
-
-            CPU_TEMP_CLASS_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_cpu_temp_class_modifier" $CURRENT_CPU_TEMP_CLASS $TARGET_CPU_TEMP_CLASS)
         fi
 
-        CURRENT_RAM_PRESSURE=$($SCRIPT_HARDWARE_MODIFIERS "detect_current_ram_pressure")
-        RAM_PRESSURE_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_pressure_modifier" $CURRENT_RAM_PRESSURE $TARGET_RAM_PRESSURE)
+        if [[ $ACTIVE_RAM_OPTIMIZATION_ENABLED == "enabled" ]]; then
+            CURRENT_RAM_PRESSURE=$($SCRIPT_HARDWARE_MODIFIERS "detect_current_ram_pressure")
+            RAM_PRESSURE_DIFF=$($SCRIPT_HARDWARE_MODIFIERS "set_ram_pressure_modifier" $CURRENT_RAM_PRESSURE $TARGET_RAM_PRESSURE)
 
-        $ACTIVE_RAM_OPTIMIZATIONS $CURRENT_RAM_PRESSURE $RAM_PRESSURE_DIFF $CPU_TEMP_CLASS_DIFF &
+            $ACTIVE_RAM_OPTIMIZATIONS $CURRENT_RAM_PRESSURE $RAM_PRESSURE_DIFF $CPU_TEMP_CLASS_DIFF &
+        fi
+
         if [[ $SYSTEM_VM == "false" ]]; then
-            $ACTIVE_CPU_OPTIMIZATIONS $CPU_TEMP $CURRENT_CPU_TEMP_CLASS $TARGET_CPU_TEMP_CLASS $CPU_TEMP_CLASS_DIFF $RAM_PRESSURE_DIFF &
-            $ACTIVE_STORAGE_OPTIMIZATIONS &
+            if [[ $ACTIVE_CPU_OPTIMIZATION_ENABLED == "enabled" ]]; then
+                $ACTIVE_CPU_OPTIMIZATIONS $CPU_TEMP $CURRENT_CPU_TEMP_CLASS $TARGET_CPU_TEMP_CLASS $CPU_TEMP_CLASS_DIFF $RAM_PRESSURE_DIFF &
+            fi
+            if [[ $ACTIVE_STORAGE_OPTIMIZATION_ENABLED == "enabled" ]]; then
+                $ACTIVE_STORAGE_OPTIMIZATIONS &
+            fi
         fi
         wait
 
